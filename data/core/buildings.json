@@ -1,454 +1,454 @@
 {
-  "_doc": "Betriebe. Mengen pro Woche bei voller Stufe 1 Ebene (level). workers = benötigte Arbeiter. fertility: welches Fruchtbarkeits-Feld der Region die Ausbeute multipliziert (0-10, 5 = normal). deposit: benötigte Lagerstätte.",
-  "buildings": [
+ "_doc": "Betriebe. Mengen pro Woche bei voller Stufe 1 Ebene (level). workers = benötigte Arbeiter. fertility: welches Fruchtbarkeits-Feld der Region die Ausbeute multipliziert (0-10, 5 = normal). deposit: benötigte Lagerstätte. Kalibrierung Phase 1: bei Grundpreisen hat Stufe 0 etwa 10-20 % Gewinnspanne, spätere Stufen mehr.",
+ "buildings": [
+  {
+   "id": "grain_farm",
+   "category": "agriculture",
+   "fertility": "grain",
+   "stages": [
     {
-      "id": "grain_farm",
-      "category": "agriculture",
-      "fertility": "grain",
-      "stages": [
-        {
-          "id": "hand",
-          "tech": null,
-          "workers": 400,
-          "inputs": {},
-          "outputs": {
-            "grain": 60
-          }
-        },
-        {
-          "id": "plough",
-          "tech": "iron_plough",
-          "workers": 350,
-          "inputs": {
-            "tools": 1
-          },
-          "outputs": {
-            "grain": 85
-          }
-        },
-        {
-          "id": "steam",
-          "tech": "steam_thresher",
-          "workers": 250,
-          "inputs": {
-            "tools": 2,
-            "coal": 2
-          },
-          "outputs": {
-            "grain": 120
-          }
-        }
-      ]
+     "id": "hand",
+     "tech": null,
+     "workers": 400,
+     "inputs": {},
+     "outputs": {
+      "grain": 70
+     }
     },
     {
-      "id": "vegetable_garden",
-      "category": "agriculture",
-      "fertility": "vegetables",
-      "stages": [
-        {
-          "id": "hand",
-          "tech": null,
-          "workers": 200,
-          "inputs": {},
-          "outputs": {
-            "vegetables": 40
-          }
-        }
-      ]
+     "id": "plough",
+     "tech": "iron_plough",
+     "workers": 350,
+     "inputs": {
+      "tools": 1
+     },
+     "outputs": {
+      "grain": 85
+     }
     },
     {
-      "id": "fishery",
-      "category": "agriculture",
-      "requires": "river",
-      "stages": [
-        {
-          "id": "boats",
-          "tech": null,
-          "workers": 150,
-          "inputs": {},
-          "outputs": {
-            "fish": 25
-          }
-        }
-      ]
-    },
-    {
-      "id": "livestock_farm",
-      "category": "agriculture",
-      "fertility": "pasture",
-      "stages": [
-        {
-          "id": "pasture",
-          "tech": null,
-          "workers": 200,
-          "inputs": {
-            "grain": 5
-          },
-          "outputs": {
-            "meat": 12,
-            "wool": 6
-          }
-        }
-      ]
-    },
-    {
-      "id": "well",
-      "category": "infrastructure",
-      "stages": [
-        {
-          "id": "well",
-          "tech": null,
-          "workers": 10,
-          "inputs": {},
-          "outputs": {
-            "water": 2000
-          }
-        },
-        {
-          "id": "pump",
-          "tech": "steam_pump",
-          "workers": 15,
-          "inputs": {
-            "coal": 1
-          },
-          "outputs": {
-            "water": 6000
-          }
-        },
-        {
-          "id": "works",
-          "tech": "waterworks",
-          "workers": 30,
-          "inputs": {
-            "coal": 2,
-            "iron": 1
-          },
-          "outputs": {
-            "water": 15000
-          }
-        }
-      ]
-    },
-    {
-      "id": "logging_camp",
-      "category": "extraction",
-      "fertility": "forest",
-      "stages": [
-        {
-          "id": "axe",
-          "tech": null,
-          "workers": 200,
-          "inputs": {},
-          "outputs": {
-            "wood": 50,
-            "fuel_wood": 60
-          }
-        }
-      ]
-    },
-    {
-      "id": "sawmill",
-      "category": "industry",
-      "stages": [
-        {
-          "id": "water_wheel",
-          "tech": null,
-          "workers": 60,
-          "inputs": {
-            "wood": 20
-          },
-          "outputs": {
-            "planks": 28
-          }
-        },
-        {
-          "id": "steam",
-          "tech": "steam_engine",
-          "workers": 50,
-          "inputs": {
-            "wood": 45,
-            "coal": 4
-          },
-          "outputs": {
-            "planks": 65
-          }
-        }
-      ]
-    },
-    {
-      "id": "quarry",
-      "category": "extraction",
-      "deposit": "stone",
-      "stages": [
-        {
-          "id": "pick",
-          "tech": null,
-          "workers": 150,
-          "inputs": {},
-          "outputs": {
-            "stone": 40
-          }
-        }
-      ]
-    },
-    {
-      "id": "brickworks",
-      "category": "industry",
-      "deposit": "clay",
-      "stages": [
-        {
-          "id": "field_kiln",
-          "tech": null,
-          "workers": 100,
-          "inputs": {
-            "fuel_wood": 10
-          },
-          "outputs": {
-            "bricks": 40
-          }
-        },
-        {
-          "id": "ring_kiln",
-          "tech": "ring_kiln",
-          "workers": 80,
-          "inputs": {
-            "coal": 8
-          },
-          "outputs": {
-            "bricks": 110
-          }
-        }
-      ]
-    },
-    {
-      "id": "coal_mine",
-      "category": "extraction",
-      "deposit": "coal",
-      "stages": [
-        {
-          "id": "pick",
-          "tech": null,
-          "workers": 300,
-          "inputs": {
-            "tools": 1
-          },
-          "outputs": {
-            "coal": 50
-          }
-        },
-        {
-          "id": "steam_pump",
-          "tech": "steam_pump",
-          "workers": 280,
-          "inputs": {
-            "tools": 2,
-            "coal": 6
-          },
-          "outputs": {
-            "coal": 130
-          }
-        }
-      ]
-    },
-    {
-      "id": "iron_mine",
-      "category": "extraction",
-      "deposit": "iron_ore",
-      "stages": [
-        {
-          "id": "pick",
-          "tech": null,
-          "workers": 250,
-          "inputs": {
-            "tools": 1
-          },
-          "outputs": {
-            "iron_ore": 35
-          }
-        }
-      ]
-    },
-    {
-      "id": "ironworks",
-      "category": "industry",
-      "stages": [
-        {
-          "id": "charcoal",
-          "tech": null,
-          "workers": 120,
-          "inputs": {
-            "iron_ore": 20,
-            "fuel_wood": 25
-          },
-          "outputs": {
-            "iron": 12
-          }
-        },
-        {
-          "id": "coke",
-          "tech": "coke_blast",
-          "workers": 100,
-          "inputs": {
-            "iron_ore": 40,
-            "coal": 30
-          },
-          "outputs": {
-            "iron": 30
-          }
-        }
-      ]
-    },
-    {
-      "id": "smithy",
-      "category": "industry",
-      "stages": [
-        {
-          "id": "forge",
-          "tech": null,
-          "workers": 50,
-          "inputs": {
-            "iron": 4,
-            "fuel_wood": 4
-          },
-          "outputs": {
-            "tools": 6
-          }
-        }
-      ]
-    },
-    {
-      "id": "bakery",
-      "category": "industry",
-      "stages": [
-        {
-          "id": "oven",
-          "tech": null,
-          "workers": 40,
-          "inputs": {
-            "grain": 40,
-            "fuel_wood": 6
-          },
-          "outputs": {
-            "bread": 60
-          }
-        }
-      ]
-    },
-    {
-      "id": "brewery",
-      "category": "industry",
-      "stages": [
-        {
-          "id": "house",
-          "tech": null,
-          "workers": 40,
-          "inputs": {
-            "grain": 15,
-            "water": 20
-          },
-          "outputs": {
-            "beer": 20
-          }
-        }
-      ]
-    },
-    {
-      "id": "weaver",
-      "category": "industry",
-      "stages": [
-        {
-          "id": "handloom",
-          "tech": null,
-          "workers": 120,
-          "inputs": {
-            "wool": 6,
-            "flax": 6
-          },
-          "outputs": {
-            "cloth": 18
-          }
-        },
-        {
-          "id": "powerloom",
-          "tech": "power_loom",
-          "workers": 80,
-          "inputs": {
-            "wool": 14,
-            "flax": 14,
-            "coal": 4
-          },
-          "outputs": {
-            "cloth": 45
-          }
-        }
-      ]
-    },
-    {
-      "id": "tailor",
-      "category": "industry",
-      "stages": [
-        {
-          "id": "shop",
-          "tech": null,
-          "workers": 50,
-          "inputs": {
-            "cloth": 10
-          },
-          "outputs": {
-            "clothes": 20
-          }
-        }
-      ]
-    },
-    {
-      "id": "carpenter",
-      "category": "industry",
-      "stages": [
-        {
-          "id": "shop",
-          "tech": null,
-          "workers": 40,
-          "inputs": {
-            "planks": 10,
-            "tools": 1
-          },
-          "outputs": {
-            "furniture": 5
-          }
-        }
-      ]
-    },
-    {
-      "id": "vineyard",
-      "category": "agriculture",
-      "fertility": "wine",
-      "stages": [
-        {
-          "id": "terraces",
-          "tech": null,
-          "workers": 150,
-          "inputs": {},
-          "outputs": {
-            "wine": 8
-          }
-        }
-      ]
-    },
-    {
-      "id": "flax_farm",
-      "category": "agriculture",
-      "fertility": "grain",
-      "stages": [
-        {
-          "id": "hand",
-          "tech": null,
-          "workers": 150,
-          "inputs": {},
-          "outputs": {
-            "flax": 15
-          }
-        }
-      ]
+     "id": "steam",
+     "tech": "steam_thresher",
+     "workers": 250,
+     "inputs": {
+      "tools": 2,
+      "coal": 2
+     },
+     "outputs": {
+      "grain": 120
+     }
     }
-  ]
+   ]
+  },
+  {
+   "id": "vegetable_garden",
+   "category": "agriculture",
+   "fertility": "vegetables",
+   "stages": [
+    {
+     "id": "hand",
+     "tech": null,
+     "workers": 200,
+     "inputs": {},
+     "outputs": {
+      "vegetables": 40
+     }
+    }
+   ]
+  },
+  {
+   "id": "fishery",
+   "category": "agriculture",
+   "requires": "river",
+   "stages": [
+    {
+     "id": "boats",
+     "tech": null,
+     "workers": 150,
+     "inputs": {},
+     "outputs": {
+      "fish": 25
+     }
+    }
+   ]
+  },
+  {
+   "id": "livestock_farm",
+   "category": "agriculture",
+   "fertility": "pasture",
+   "stages": [
+    {
+     "id": "pasture",
+     "tech": null,
+     "workers": 200,
+     "inputs": {
+      "grain": 5
+     },
+     "outputs": {
+      "meat": 12,
+      "wool": 6
+     }
+    }
+   ]
+  },
+  {
+   "id": "well",
+   "category": "infrastructure",
+   "stages": [
+    {
+     "id": "well",
+     "tech": null,
+     "workers": 10,
+     "inputs": {},
+     "outputs": {
+      "water": 2000
+     }
+    },
+    {
+     "id": "pump",
+     "tech": "steam_pump",
+     "workers": 15,
+     "inputs": {
+      "coal": 1
+     },
+     "outputs": {
+      "water": 6000
+     }
+    },
+    {
+     "id": "works",
+     "tech": "waterworks",
+     "workers": 30,
+     "inputs": {
+      "coal": 2,
+      "iron": 1
+     },
+     "outputs": {
+      "water": 15000
+     }
+    }
+   ]
+  },
+  {
+   "id": "logging_camp",
+   "category": "extraction",
+   "fertility": "forest",
+   "stages": [
+    {
+     "id": "axe",
+     "tech": null,
+     "workers": 200,
+     "inputs": {},
+     "outputs": {
+      "wood": 50,
+      "fuel_wood": 60
+     }
+    }
+   ]
+  },
+  {
+   "id": "sawmill",
+   "category": "industry",
+   "stages": [
+    {
+     "id": "water_wheel",
+     "tech": null,
+     "workers": 60,
+     "inputs": {
+      "wood": 20
+     },
+     "outputs": {
+      "planks": 28
+     }
+    },
+    {
+     "id": "steam",
+     "tech": "steam_engine",
+     "workers": 50,
+     "inputs": {
+      "wood": 45,
+      "coal": 4
+     },
+     "outputs": {
+      "planks": 65
+     }
+    }
+   ]
+  },
+  {
+   "id": "quarry",
+   "category": "extraction",
+   "deposit": "stone",
+   "stages": [
+    {
+     "id": "pick",
+     "tech": null,
+     "workers": 150,
+     "inputs": {},
+     "outputs": {
+      "stone": 40
+     }
+    }
+   ]
+  },
+  {
+   "id": "brickworks",
+   "category": "industry",
+   "deposit": "clay",
+   "stages": [
+    {
+     "id": "field_kiln",
+     "tech": null,
+     "workers": 100,
+     "inputs": {
+      "fuel_wood": 10
+     },
+     "outputs": {
+      "bricks": 40
+     }
+    },
+    {
+     "id": "ring_kiln",
+     "tech": "ring_kiln",
+     "workers": 80,
+     "inputs": {
+      "coal": 8
+     },
+     "outputs": {
+      "bricks": 110
+     }
+    }
+   ]
+  },
+  {
+   "id": "coal_mine",
+   "category": "extraction",
+   "deposit": "coal",
+   "stages": [
+    {
+     "id": "pick",
+     "tech": null,
+     "workers": 300,
+     "inputs": {
+      "tools": 1
+     },
+     "outputs": {
+      "coal": 50
+     }
+    },
+    {
+     "id": "steam_pump",
+     "tech": "steam_pump",
+     "workers": 280,
+     "inputs": {
+      "tools": 2,
+      "coal": 6
+     },
+     "outputs": {
+      "coal": 130
+     }
+    }
+   ]
+  },
+  {
+   "id": "iron_mine",
+   "category": "extraction",
+   "deposit": "iron_ore",
+   "stages": [
+    {
+     "id": "pick",
+     "tech": null,
+     "workers": 250,
+     "inputs": {
+      "tools": 1
+     },
+     "outputs": {
+      "iron_ore": 35
+     }
+    }
+   ]
+  },
+  {
+   "id": "ironworks",
+   "category": "industry",
+   "stages": [
+    {
+     "id": "charcoal",
+     "tech": null,
+     "workers": 120,
+     "inputs": {
+      "iron_ore": 12,
+      "fuel_wood": 18
+     },
+     "outputs": {
+      "iron": 15
+     }
+    },
+    {
+     "id": "coke",
+     "tech": "coke_blast",
+     "workers": 100,
+     "inputs": {
+      "iron_ore": 30,
+      "coal": 20
+     },
+     "outputs": {
+      "iron": 30
+     }
+    }
+   ]
+  },
+  {
+   "id": "smithy",
+   "category": "industry",
+   "stages": [
+    {
+     "id": "forge",
+     "tech": null,
+     "workers": 50,
+     "inputs": {
+      "iron": 4,
+      "fuel_wood": 4
+     },
+     "outputs": {
+      "tools": 7
+     }
+    }
+   ]
+  },
+  {
+   "id": "bakery",
+   "category": "industry",
+   "stages": [
+    {
+     "id": "oven",
+     "tech": null,
+     "workers": 40,
+     "inputs": {
+      "grain": 40,
+      "fuel_wood": 6
+     },
+     "outputs": {
+      "bread": 60
+     }
+    }
+   ]
+  },
+  {
+   "id": "brewery",
+   "category": "industry",
+   "stages": [
+    {
+     "id": "house",
+     "tech": null,
+     "workers": 40,
+     "inputs": {
+      "grain": 15,
+      "water": 20
+     },
+     "outputs": {
+      "beer": 20
+     }
+    }
+   ]
+  },
+  {
+   "id": "weaver",
+   "category": "industry",
+   "stages": [
+    {
+     "id": "handloom",
+     "tech": null,
+     "workers": 120,
+     "inputs": {
+      "wool": 6,
+      "flax": 6
+     },
+     "outputs": {
+      "cloth": 20
+     }
+    },
+    {
+     "id": "powerloom",
+     "tech": "power_loom",
+     "workers": 80,
+     "inputs": {
+      "wool": 14,
+      "flax": 14,
+      "coal": 4
+     },
+     "outputs": {
+      "cloth": 45
+     }
+    }
+   ]
+  },
+  {
+   "id": "tailor",
+   "category": "industry",
+   "stages": [
+    {
+     "id": "shop",
+     "tech": null,
+     "workers": 50,
+     "inputs": {
+      "cloth": 10
+     },
+     "outputs": {
+      "clothes": 20
+     }
+    }
+   ]
+  },
+  {
+   "id": "carpenter",
+   "category": "industry",
+   "stages": [
+    {
+     "id": "shop",
+     "tech": null,
+     "workers": 40,
+     "inputs": {
+      "planks": 10,
+      "tools": 1
+     },
+     "outputs": {
+      "furniture": 6
+     }
+    }
+   ]
+  },
+  {
+   "id": "vineyard",
+   "category": "agriculture",
+   "fertility": "wine",
+   "stages": [
+    {
+     "id": "terraces",
+     "tech": null,
+     "workers": 150,
+     "inputs": {},
+     "outputs": {
+      "wine": 8
+     }
+    }
+   ]
+  },
+  {
+   "id": "flax_farm",
+   "category": "agriculture",
+   "fertility": "grain",
+   "stages": [
+    {
+     "id": "hand",
+     "tech": null,
+     "workers": 150,
+     "inputs": {},
+     "outputs": {
+      "flax": 19
+     }
+    }
+   ]
+  }
+ ]
 }

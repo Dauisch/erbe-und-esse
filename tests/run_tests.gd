@@ -52,7 +52,8 @@ func test_35_years_stable() -> void:
 		check(not is_nan(p), "Preis %s ist eine Zahl" % g)
 		check(p >= base * 0.25 - 0.01 and p <= base * 1.75 + 0.01, "Preis %s in Grenzen (%.1f)" % [g, p])
 	var pop1: float = s.total_population()
-	check(pop1 > pop0 * 0.7 and pop1 < pop0 * 1.6, "Bevölkerung plausibel: %d -> %d" % [pop0, pop1])
+	check(pop1 > pop0 * 1.3 and pop1 < pop0 * 4.0, "Bevölkerung wächst plausibel (historisch etwa x2,4): %d -> %d" % [pop0, pop1])
+	check(s.techs.has("coke_blast"), "Techniken verbreiten sich bis 1871")
 	print("1836 -> 1871: Einwohner %d -> %d, Vermögen %d" % [pop0, pop1, s.treasury])
 	var line := ""
 	for g in ["grain", "bread", "coal", "tools", "planks", "clothes"]:
@@ -64,7 +65,7 @@ func test_commands() -> void:
 	var sim = Simulation.new_game(START)
 	var money: float = sim.state.treasury
 	check(sim.apply_command({"type": "build", "region": "essen", "building": "coal_mine"}), "Zeche in Essen baubar")
-	check(sim.state.treasury == money - Simulation.BUILD_COST, "Bau kostet Geld")
+	check(sim.state.treasury == money - sim.build_cost("coal_mine"), "Bau kostet Geld")
 	check(not sim.apply_command({"type": "build", "region": "koeln", "building": "coal_mine"}), "Keine Zeche ohne Kohle (Köln)")
 	check(not sim.apply_command({"type": "build", "region": "essen", "building": "fishery"}), "Keine Fischerei ohne Fluss (Essen)")
 	var idx: int = sim.state.regions["essen"]["buildings"].size() - 1

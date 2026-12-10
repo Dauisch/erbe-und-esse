@@ -16,6 +16,20 @@ const BUILD_COST := 1000.0
 const UPGRADE_COST := 2500.0
 const GROWTH_GOOD := 0.00019      # ca. 1 % pro Jahr bei voller Versorgung
 const GROWTH_WORST := -0.002      # Hunger: ca. -10 % pro Jahr
+const COST_WEEKS := 30.0          # Baukosten = so viele Wochen Umsatz bei Grundpreisen
+const PAYOUT := 0.01              # Anteil der Firmenkasse, der pro Woche an die Eigentümer geht
+const MAX_BUILDS := 3             # Neubauten je Investor und Monat
+const IMPORT_SHARE := 0.6         # Anteil einer Lücke, den Händler von außen decken
+const EXPORT_SHARE := 0.6         # Anteil eines Überschusses, der nach außen verkauft wird
+const MIGRATION := 0.02           # Anteil offener Stellen, die pro Woche Zuwanderer füllen
+const EMIGRATION := 0.0003        # Abwanderung pro Woche bei hoher Arbeitslosigkeit
+const OTHERS_REINVEST := 0.3      # Anteil der Gewinne kleiner Besitzer, der neu investiert wird
+const MIN_ROI := 0.25             # KI baut nur, wenn sich der Bau in 4 Jahren bezahlt macht
+const LAND_PER_POINT := 2         # Ebenen je Punkt Fruchtbarkeit oder Lagerstätte
+## Baustoffe je 1000 Taler Baukosten (über 26 Wochen verteilt) und je neuem Einwohner (Wohnungsbau)
+const BUILD_MATERIALS := {"bricks": 12.0, "planks": 8.0, "stone": 4.0, "tools": 0.5}
+const HOUSING_MATERIALS := {"bricks": 1.2, "planks": 0.8, "stone": 0.3}
+const BUILD_WEEKS := 26.0
 
 var data: GameData
 var state: WorldState
@@ -63,19 +77,79 @@ func can_build(region_id: String, building_id: String) -> bool:
 		return false
 	if def.get("requires", "") == "river" and not r["river"]:
 		return false
-	return state.treasury >= BUILD_COST
+	if not _has_room(region_id, building_id):
+		return false
+	return state.treasury >= build_cost(building_id)
+
+
+func build_cost(building_id: String) -> float:
+	var stage: Dictionary = data.buildings[building_id]["stages"][0]
+	var revenue := 0.0
+	for g in stage["outputs"]:
+		if not data.is_local(g):
+			revenue += float(stage["outputs"][g]) * data.base_price(g)
+	return maxf(BUILD_COST, revenue * COST_WEEKS)
+
+
+func upgrade_cost(b: Dictionary) -> float:
+	return build_cost(b["type"]) * 0.8 * b["level"]
+
+
+## Fruchtbarkeit und Lagerstätten begrenzen, wie viele Ebenen eine Region tragen kann.
+func _has_room(region_id: String, building_id: String) -> bool:
+	var def: Dictionary = data.buildings[building_id]
+	var key := ""
+	var cap := 0.0
+	var r: Dictionary = state.regions[region_id]
+	if def.has("fertility"):
+		key = "f:" + def["fertility"]
+		cap = float(r["fertility"].get(def["fertility"], 0)) * LAND_PER_POINT
+	elif def.has("deposit"):
+		key = "d:" + def["deposit"]
+		cap = float(r["deposits"].get(def["deposit"], 0)) * LAND_PER_POINT
+	else:
+		return true
+	var used := 0
+	for b in r["buildings"]:
+		var d2: Dictionary = data.buildings[b["type"]]
+		var k2: String = ("f:" + d2["fertility"]) if d2.has("fertility") else (("d:" + d2["deposit"]) if d2.has("deposit") else "")
+		if k2 == key:
+			used += b["level"]
+	return used < cap
 
 
 func _cmd_build(region_id: String, building_id: String) -> bool:
 	if not can_build(region_id, building_id):
 		return false
-	state.treasury -= BUILD_COST
-	for b in state.regions[region_id]["buildings"]:
-		if b["type"] == building_id and b["stage"] == 0 and b["owner"] == "family":
-			b["level"] += 1
-			return true
-	state.regions[region_id]["buildings"].append({"type": building_id, "stage": 0, "level": 1, "owner": "family"})
+	state.treasury -= build_cost(building_id)
+	_add_level(region_id, building_id, "family")
 	return true
+
+
+func _order_materials(per_unit: Dictionary, units: float) -> void:
+	for g in per_unit:
+		state.construction[g] = float(state.construction.get(g, 0.0)) + float(per_unit[g]) * units
+
+
+func _add_level(region_id: String, building_id: String, owner: String) -> void:
+	_order_materials(BUILD_MATERIALS, build_cost(building_id) / 1000.0)
+	var stage := _best_stage(building_id)
+	for b in state.regions[region_id]["buildings"]:
+		if b["type"] == building_id and b["stage"] == stage and b["owner"] == owner:
+			b["level"] += 1
+			return
+	state.regions[region_id]["buildings"].append({"type": building_id, "stage": stage, "level": 1, "owner": owner})
+
+
+## Höchste Stufe, deren Technik bekannt ist
+func _best_stage(building_id: String) -> int:
+	var stages: Array = data.buildings[building_id]["stages"]
+	var best := 0
+	for i in stages.size():
+		var t: Variant = stages[i]["tech"]
+		if t == null or state.techs.has(t):
+			best = i
+	return best
 
 
 func _cmd_upgrade(region_id: String, index: int) -> bool:
@@ -89,7 +163,7 @@ func _cmd_upgrade(region_id: String, index: int) -> bool:
 	var tech: Variant = stages[b["stage"] + 1]["tech"]
 	if tech != null and not state.techs.has(tech):
 		return false
-	var cost: float = UPGRADE_COST * b["level"]
+	var cost: float = upgrade_cost(b)
 	if b["owner"] == "family":
 		if state.treasury < cost:
 			return false
@@ -112,6 +186,8 @@ func tick() -> void:
 		for b in r["buildings"]:
 			needed += float(_stage(b)["workers"]) * b["level"]
 		var labor := 1.0 if needed <= 0.0 else minf(1.0, r["pop"] * WORKFORCE_SHARE / needed)
+		r["jobs"] = needed
+		r["labor"] = labor
 		for b in r["buildings"]:
 			var def: Dictionary = data.buildings[b["type"]]
 			var stage := _stage(b)
@@ -120,25 +196,35 @@ func tick() -> void:
 				mult *= float(r["fertility"].get(def["fertility"], 5)) / 5.0
 			if def.has("deposit"):
 				mult *= minf(1.0, float(r["deposits"].get(def["deposit"], 0)) / 5.0)
+			mult *= float(r.get("bonus", {}).get(b["type"], 1.0))
 			plans.append({"region": rid, "b": b, "stage": stage, "mult": mult})
 			for g in stage["inputs"]:
 				pot_demand[g] += float(stage["inputs"][g]) * mult
 			for g in stage["outputs"]:
 				pot_supply[g] += float(stage["outputs"][g]) * mult
 
-	# 2. Bedarf der Bevölkerung
+	# 2. Bedarf der Bevölkerung: billige Waren werden mehr gekauft, teure weniger
 	var pop_demand := _zero_goods()
 	for rid in state.region_ids:
 		var k: float = state.regions[rid]["pop"] / 1000.0
 		for need in data.basket:
-			pop_demand[need["good"]] += float(need["amount"]) * k
+			var g: String = need["good"]
+			var elastic := 1.0
+			if not data.is_local(g):
+				var rel: float = state.prices[g] / data.base_price(g) / state.price_index
+				elastic = clampf(pow(rel, -0.3 if int(need["tier"]) == 1 else -0.8), 0.6, 2.0)
+			pop_demand[g] += float(need["amount"]) * k * elastic
+	# Baustellen: Betriebe und Wohnungen brauchen Ziegel, Bretter und Steine
+	for g in state.construction:
+		pop_demand[g] += float(state.construction[g]) / BUILD_WEEKS
 	for g in data.good_ids:
 		pot_demand[g] += pop_demand[g]
 
-	# 3. Wie viel Input bekommt jeder Betrieb?
+	# 3. Wie viel Input bekommt jeder Betrieb? Händler decken einen Teil der Lücke von außen.
 	var fill := {}
 	for g in data.good_ids:
-		fill[g] = 1.0 if pot_demand[g] <= 0.0 else minf(1.0, pot_supply[g] / pot_demand[g])
+		var imp := maxf(0.0, pot_demand[g] - pot_supply[g]) * IMPORT_SHARE
+		fill[g] = 1.0 if pot_demand[g] <= 0.0 else minf(1.0, (pot_supply[g] + imp) / pot_demand[g])
 
 	# 4. Tatsächliche Produktion und Gewinne
 	var supply := _zero_goods()
@@ -159,11 +245,19 @@ func tick() -> void:
 			var q := float(stage["outputs"][g]) * eff
 			supply[g] += q
 			value += q * state.prices[g]
-		value -= float(stage["workers"]) * eff * WAGE
-		if p["b"]["owner"] == "family":
+		value -= float(stage["workers"]) * eff * wage()
+		var owner: String = p["b"]["owner"]
+		if owner == "family":
 			family_income += value
+		elif state.companies.has(owner):
+			state.companies[owner]["cash"] += value
+		elif value > 0.0:
+			state.private_capital += value * OTHERS_REINVEST
 	state.treasury += family_income
 	last_family_income = family_income
+	for cid in state.company_ids:
+		state.companies[cid]["cash"] *= 1.0 - PAYOUT
+	state.private_capital *= 1.0 - PAYOUT
 
 	# 5. Preise (lokale Güter wie Wasser haben keinen Marktpreis)
 	for g in data.good_ids:
@@ -171,18 +265,137 @@ func tick() -> void:
 		state.demand[g] = demand[g]
 		if data.is_local(g):
 			continue
-		var ratio := PRICE_MAX if supply[g] <= 0.0 else clampf(demand[g] / supply[g], PRICE_MIN, PRICE_MAX)
+		var imp := maxf(0.0, demand[g] - supply[g]) * IMPORT_SHARE
+		var exp := minf(maxf(0.0, supply[g] - demand[g]) * EXPORT_SHARE, demand[g] * float(data.goods[g].get("export_cap", 0.15)))
+		var ratio := PRICE_MAX if supply[g] + imp <= 0.0 else clampf((demand[g] + exp) / (supply[g] + imp), PRICE_MIN, PRICE_MAX)
+		state.imports[g] = imp
+		state.exports[g] = exp
 		var target := data.base_price(g) * ratio
 		state.prices[g] = lerpf(state.prices[g], target, PRICE_SPEED)
+
+	var idx_now := 0.0
+	var idx_base := 0.0
+	for need in data.basket:
+		var g: String = need["good"]
+		if data.is_local(g):
+			continue
+		idx_now += float(need["amount"]) * state.prices[g]
+		idx_base += float(need["amount"]) * data.base_price(g)
+	state.price_index = lerpf(state.price_index, idx_now / idx_base, 0.05)
+	# Baustellen werden abgearbeitet
+	for g in state.construction.keys():
+		state.construction[g] *= 1.0 - 1.0 / BUILD_WEEKS
 
 	# 6. Versorgung und Wachstum je Region
 	for rid in state.region_ids:
 		_update_region(rid, supply, demand)
 
+	# 7. Firmen und kleine Besitzer investieren (alle 4 Wochen)
+	if state.week % 4 == 0:
+		_invest()
+
 	state.week += 1
 	if state.week > state.WEEKS_PER_YEAR:
 		state.week = 1
 		state.year += 1
+		_spread_techs()
+
+
+## Neue Techniken verbreiten sich ab ihrem historischen Jahr von selbst.
+func _spread_techs() -> void:
+	for t in data.techs:
+		if int(t["year"]) <= state.year and not state.techs.has(t["id"]):
+			state.techs.append(t["id"])
+
+
+## Erwarteter Gewinn pro Woche und Ebene, wenn genug Arbeiter da sind
+func expected_profit(region_id: String, building_id: String, stage_i: int) -> float:
+	var def: Dictionary = data.buildings[building_id]
+	var r: Dictionary = state.regions[region_id]
+	var stage: Dictionary = def["stages"][stage_i]
+	var mult := 1.0
+	if def.has("fertility"):
+		mult *= float(r["fertility"].get(def["fertility"], 5)) / 5.0
+	if def.has("deposit"):
+		mult *= minf(1.0, float(r["deposits"].get(def["deposit"], 0)) / 5.0)
+	var bonus := float(r.get("bonus", {}).get(building_id, 1.0))
+	var value := 0.0
+	for g in stage["outputs"]:
+		if data.is_local(g):
+			continue
+		value += float(stage["outputs"][g]) * mult * bonus * state.prices[g]
+	for g in stage["inputs"]:
+		if data.is_local(g):
+			continue
+		value -= float(stage["inputs"][g]) * mult * state.prices[g]
+	return value - float(stage["workers"]) * mult * wage()
+
+
+## Löhne folgen dem Preisniveau (Warenkorb), damit Deflation nicht alle Betriebe ruiniert
+func wage() -> float:
+	return WAGE * state.price_index
+
+
+func _invest() -> void:
+	var investors: Array = state.company_ids.duplicate()
+	investors.append("others")
+	for inv in investors:
+		var cash: float = state.private_capital if inv == "others" else state.companies[inv]["cash"]
+		var focus: Array = [] if inv == "others" else state.companies[inv]["focus"]
+		# a) Verlustbetriebe schließen eine Ebene, gute werden modernisiert
+		for rid in state.region_ids:
+			var list: Array = state.regions[rid]["buildings"]
+			for i in range(list.size() - 1, -1, -1):
+				var lb: Dictionary = list[i]
+				if lb["owner"] == inv and expected_profit(rid, lb["type"], lb["stage"]) < -0.1 * build_cost(lb["type"]) / COST_WEEKS:
+					lb["level"] -= 1
+					if lb["level"] <= 0:
+						list.remove_at(i)
+		for rid in state.region_ids:
+			for b in state.regions[rid]["buildings"]:
+				if b["owner"] != inv:
+					continue
+				var nxt: int = b["stage"] + 1
+				if nxt > _best_stage(b["type"]):
+					continue
+				var gain: float = (expected_profit(rid, b["type"], nxt) - expected_profit(rid, b["type"], b["stage"])) * b["level"]
+				var cost: float = upgrade_cost(b)
+				if gain * 52.0 >= cost * MIN_ROI and cash >= cost:
+					cash -= cost
+					b["stage"] = nxt
+		# b) beste Neubauten: höchste Rendite, nur wo Arbeiter und Platz da sind
+		for _n in MAX_BUILDS:
+			var best_roi := MIN_ROI
+			var best_r := ""
+			var best_b := ""
+			for rid in state.region_ids:
+				var r: Dictionary = state.regions[rid]
+				if float(r.get("labor", 1.0)) < 0.97 or float(r.get("food_fill", 1.0)) < 0.8:
+					continue
+				for bid in data.buildings:
+					var def: Dictionary = data.buildings[bid]
+					if not focus.is_empty() and not focus.has(def["category"]):
+						continue
+					if def.has("deposit") and float(r["deposits"].get(def["deposit"], 0)) <= 0.0:
+						continue
+					if def.get("requires", "") == "river" and not r["river"]:
+						continue
+					if not _has_room(rid, bid):
+						continue
+					var roi: float = expected_profit(rid, bid, _best_stage(bid)) * 52.0 / build_cost(bid)
+					if roi > best_roi and cash >= build_cost(bid):
+						best_roi = roi
+						best_r = rid
+						best_b = bid
+			if best_b == "":
+				break
+			cash -= build_cost(best_b)
+			_add_level(best_r, best_b, inv)
+			state.regions[best_r]["labor"] = 0.0  # erst wieder bauen, wenn Arbeiter da sind
+		if inv == "others":
+			state.private_capital = cash
+		else:
+			state.companies[inv]["cash"] = cash
 
 
 func _update_region(rid: String, supply: Dictionary, demand: Dictionary) -> void:
@@ -196,6 +409,9 @@ func _update_region(rid: String, supply: Dictionary, demand: Dictionary) -> void
 			water += float(out["water"]) * b["level"]
 	var water_need := 70.0 * k
 	r["water_fill"] = 1.0 if water_need <= 0.0 else minf(1.0, water / water_need)
+	# Die Stadt baut selbst Brunnen und später Wasserwerke nach
+	if r["water_fill"] < 0.95:
+		_add_level(rid, "well", "city")
 	# Nahrung und Grundbedarf kommen vom gemeinsamen Markt
 	var tier1 := 0.0
 	var count := 0
@@ -208,7 +424,17 @@ func _update_region(rid: String, supply: Dictionary, demand: Dictionary) -> void
 	r["food_fill"] = tier1 / maxf(1, count)
 	var basic := minf(r["food_fill"], 0.5 + 0.5 * r["water_fill"])
 	var rate := GROWTH_GOOD if basic >= 0.9 else lerpf(GROWTH_WORST, GROWTH_GOOD, clampf((basic - 0.5) / 0.4, 0.0, 1.0))
+	var before: float = r["pop"]
 	r["pop"] = maxf(100.0, r["pop"] * (1.0 + rate))
+	# Zuwanderung zu freien Stellen, Abwanderung bei Arbeitslosigkeit
+	var workforce: float = r["pop"] * WORKFORCE_SHARE
+	var jobs: float = r.get("jobs", 0.0)
+	if jobs > workforce and basic >= 0.85:
+		r["pop"] += (jobs - workforce) / WORKFORCE_SHARE * MIGRATION
+	elif jobs < workforce * 0.8:
+		r["pop"] *= 1.0 - EMIGRATION
+	if r["pop"] > before:
+		_order_materials(HOUSING_MATERIALS, r["pop"] - before)
 
 
 func _stage(b: Dictionary) -> Dictionary:

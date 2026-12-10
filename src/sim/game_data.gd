@@ -5,11 +5,13 @@ extends RefCounted
 const GOODS_PATH := "res://data/core/goods.json"
 const BUILDINGS_PATH := "res://data/core/buildings.json"
 const NEEDS_PATH := "res://data/core/needs.json"
+const TECHS_PATH := "res://data/core/techs.json"
 
 var goods: Dictionary = {}        # id -> {category, base_price, local}
 var good_ids: Array[String] = []  # feste Reihenfolge (wichtig für Determinismus)
 var buildings: Dictionary = {}    # id -> {category, stages[], fertility?, deposit?, requires?}
 var basket: Array = []            # [{good, tier, amount}]
+var techs: Array = []             # [{id, year, unlocks[]}] nach Jahr sortiert
 var errors: Array[String] = []
 
 
@@ -37,6 +39,9 @@ func load_core() -> bool:
 	for item in b["buildings"]:
 		buildings[item["id"]] = item
 	basket = n["basket"]
+	var t: Variant = read_json(TECHS_PATH)
+	if t != null:
+		techs = t["techs"]
 	_validate()
 	return errors.is_empty()
 

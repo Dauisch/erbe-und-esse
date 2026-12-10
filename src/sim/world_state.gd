@@ -14,6 +14,17 @@ var region_ids: Array = []
 var prices: Dictionary = {}
 var supply: Dictionary = {}
 var demand: Dictionary = {}
+## Firmen als KI-Investoren: id -> {name, region, cash, focus[]}
+var companies: Dictionary = {}
+var company_ids: Array = []
+## Kapital der vielen kleinen Besitzer (Handwerk, Bauern), das sie wieder anlegen
+var private_capital: float = 0.0
+var imports: Dictionary = {}
+## Preisniveau des Warenkorbs (1,0 = Grundpreise), bestimmt die Löhne
+var price_index: float = 1.0
+## offene Baustellen: Gut -> noch benötigte Menge
+var construction: Dictionary = {}
+var exports: Dictionary = {}
 
 
 func setup_from_start(data, start: Dictionary, map: Dictionary) -> void:
@@ -29,6 +40,7 @@ func setup_from_start(data, start: Dictionary, map: Dictionary) -> void:
 			"river": bool(r.get("river", false)),
 			"fertility": r.get("fertility", {}).duplicate(),
 			"deposits": r.get("deposits", {}).duplicate(),
+			"bonus": r.get("bonus", {}).duplicate(),
 			"buildings": [],
 			"water_fill": 1.0,
 			"food_fill": 1.0,
@@ -40,8 +52,26 @@ func setup_from_start(data, start: Dictionary, map: Dictionary) -> void:
 				"level": int(entry[2]),
 				"owner": entry[3] if entry.size() > 3 else "others",
 			})
+	for c in start.get("companies", []):
+		company_ids.append(c["id"])
+		companies[c["id"]] = {"name": c["name"], "region": c["region"], "cash": float(c["cash"]), "focus": c["focus"].duplicate()}
+		for own in c.get("owns", []):
+			var found := false
+			for b in regions[own[0]]["buildings"]:
+				if b["type"] == own[1] and b["owner"] == "others":
+					if b["level"] > 1:
+						b["level"] -= 1
+						regions[own[0]]["buildings"].append({"type": own[1], "stage": b["stage"], "level": 1, "owner": c["id"]})
+					else:
+						b["owner"] = c["id"]
+					found = true
+					break
+			if not found:
+				regions[own[0]]["buildings"].append({"type": own[1], "stage": 0, "level": 1, "owner": c["id"]})
 	for g in data.good_ids:
 		prices[g] = data.base_price(g)
+		imports[g] = 0.0
+		exports[g] = 0.0
 		supply[g] = 0.0
 		demand[g] = 0.0
 
@@ -59,8 +89,9 @@ func date_text() -> String:
 
 func to_dict() -> Dictionary:
 	return {
-		"version": 1,
+		"version": 2,
 		"year": year, "week": week, "treasury": treasury, "techs": techs,
+		"companies": companies, "company_ids": company_ids, "private_capital": private_capital, "price_index": price_index, "construction": construction,
 		"regions": regions, "region_ids": region_ids,
 		"prices": prices, "supply": supply, "demand": demand,
 	}
@@ -76,6 +107,11 @@ func from_dict(d: Dictionary) -> void:
 	prices = d["prices"]
 	supply = d["supply"]
 	demand = d["demand"]
+	companies = d.get("companies", {})
+	company_ids = d.get("company_ids", [])
+	private_capital = float(d.get("private_capital", 0.0))
+	price_index = float(d.get("price_index", 1.0))
+	construction = d.get("construction", {})
 	# JSON macht aus ganzen Zahlen floats: zurückwandeln
 	for id in region_ids:
 		for b in regions[id]["buildings"]:
