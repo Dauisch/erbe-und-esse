@@ -153,3 +153,18 @@ UI_CITY_HELP,Ziehen zum Drehen und Kippen. Mausrad oder zwei Finger zum Zoomen. 
 UI_VIEW_CITY,Stadt ansehen,View town
 UI_NEWS,Nachrichten,News
 UI_PRESTIGE,Ansehen,Prestige
+TRAIT_GESCHAEFTSSINN,Geschäftssinn (+10 % Gewinn),Business sense (+10% profit)
+TRAIT_SPARSAM,Sparsam (1 % weniger Zins),Thrifty (1% less interest)
+TRAIT_EHRGEIZIG,Ehrgeizig (+1 Ansehen/Jahr),Ambitious (+1 prestige/year)
+TRAIT_GEBILDET,Gebildet (Ausbau 10 % billiger),Educated (upgrades 10% cheaper)
+TRAIT_ROBUST,Robust (lebt länger),Robust (lives longer)
+TRAIT_KRAENKLICH,Kränklich,Sickly
+UI_FAMILY_HEAD,Oberhaupt,Head
+UI_HEIR,Erbe,Heir
+UI_CHILDREN,Kinder und Enkel,Children and grandchildren
+UI_AGE,Jahre,years
+FAM_DEATH,%s stirbt mit %d Jahren.,%s dies aged %d.
+FAM_SUCCESSION,%s (%d) wird neues Familienoberhaupt.,%s (%d) becomes the new head of the family.
+FAM_MARRIAGE,%s heiratet %s.,%s marries %s.
+FAM_BIRTH,%s wird geboren (Kind von %s).,%s is born (child of %s).
+FAM_EXTINCT,Die Familie %s hat keinen Erben mehr.,The %s family has no heir left.

@@ -6,6 +6,7 @@ extends RefCounted
 
 const GameData := preload("res://src/sim/game_data.gd")
 const WorldState := preload("res://src/sim/world_state.gd")
+const Dynasty := preload("res://src/sim/dynasty.gd")
 
 const WORKFORCE_SHARE := 0.45     # Anteil der Einwohner, die arbeiten
 const WAGE := 1.5                 # Taler pro Arbeiter und Woche
@@ -155,7 +156,31 @@ func build_cost(building_id: String) -> float:
 
 
 func upgrade_cost(b: Dictionary) -> float:
-	return build_cost(b["type"]) * 0.8 * b["level"]
+	var c: float = build_cost(b["type"]) * 0.8 * b["level"]
+	if b["owner"] == "family" and has_trait("gebildet"):
+		c *= 0.9
+	return c
+
+
+## Eigenschaft des Familienoberhaupts
+func has_trait(t: String) -> bool:
+	return not state.family.is_empty() and Dynasty.head_has(state.family, t)
+
+
+func family_interest() -> float:
+	return INTEREST - (0.01 if has_trait("sparsam") else 0.0)
+
+
+func _family_year() -> void:
+	if state.family.is_empty():
+		return
+	if has_trait("ehrgeizig"):
+		state.prestige += 1.0
+	for n in Dynasty.year_passes(state.family, state.year):
+		n["year"] = state.year
+		state.family_news.append(n)
+	while state.family_news.size() > 20:
+		state.family_news.pop_front()
 
 
 ## Fruchtbarkeit und Lagerstätten begrenzen, wie viele Ebenen eine Region tragen kann.
@@ -486,7 +511,9 @@ func tick() -> void:
 			state.companies[owner]["cash"] += value
 		elif value > 0.0:
 			state.private_capital += value * OTHERS_REINVEST
-	family_income -= state.debt * INTEREST / 52.0
+	if family_income > 0.0 and has_trait("geschaeftssinn"):
+		family_income *= 1.1
+	family_income -= state.debt * family_interest() / 52.0
 	state.treasury += family_income
 	last_family_income = family_income
 	for cid in state.company_ids:
@@ -547,6 +574,7 @@ func tick() -> void:
 		state.week = 1
 		state.year += 1
 		_spread_techs()
+		_family_year()
 	_check_events()
 
 

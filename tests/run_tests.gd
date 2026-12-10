@@ -18,6 +18,7 @@ func _init() -> void:
 	test_commands()
 	test_determinism()
 	test_save_roundtrip()
+	test_dynasty()
 	if failures.is_empty():
 		print("ALLE TESTS BESTANDEN")
 		quit(0)
@@ -95,3 +96,22 @@ func test_save_roundtrip() -> void:
 		a.tick()
 		b.tick()
 	check(absf(a.state.total_population() - b.state.total_population()) < 0.5, "Geladenes Spiel läuft gleich weiter")
+
+
+func test_dynasty() -> void:
+	var sim = Simulation.new_game(START)
+	check(sim.state.family["head"] == "wilhelm", "Familie startet mit Oberhaupt")
+	for i in 44 * 52:
+		sim.tick()
+	var fam: Dictionary = sim.state.family
+	var alive := 0
+	for m in fam["members"]:
+		if m.get("alive", true):
+			alive += 1
+	check(fam["head"] != "", "Familie hat 1880 noch ein Oberhaupt")
+	check(fam["members"].size() > 5, "Familie bekommt Kinder oder Partner (%d Personen)" % fam["members"].size())
+	print("Familie 1880: Oberhaupt %s, %d Personen, davon %d am Leben, Ansehen %d" % [fam["head"], fam["members"].size(), alive, sim.state.prestige])
+	var sim2 = Simulation.new_game(START)
+	for i in 44 * 52:
+		sim2.tick()
+	check(sim2.state.family["head"] == fam["head"] and sim2.state.family["members"].size() == fam["members"].size(), "Familie deterministisch")

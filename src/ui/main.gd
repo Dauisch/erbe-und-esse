@@ -9,6 +9,7 @@ const INK := Color("2b2118")
 const RED := Color("8c2d1f")
 const GREEN := Color("3d6b35")
 const LOAN_STEP := 10000.0
+const Dynasty := preload("res://src/sim/dynasty.gd")
 
 var _date: Label
 var _money: Label
@@ -25,6 +26,8 @@ var _market: GridContainer
 var _family: VBoxContainer
 var _speed_buttons: Array[Button] = []
 var _news: VBoxContainer
+var _fam: VBoxContainer
+var _fam_title: Label
 var _prestige: Label
 var _dialog: PanelContainer
 var _dialog_id := ""
@@ -76,6 +79,10 @@ func _ready() -> void:
 	var right := _column(cols, tr("UI_NEWS"), 380)
 	_news = VBoxContainer.new()
 	right.add_child(_news)
+	_fam_title = _label("", 20, RED)
+	right.add_child(_fam_title)
+	_fam = VBoxContainer.new()
+	right.add_child(_fam)
 	right.add_child(_label(tr("UI_YOUR_BUSINESSES"), 20, RED))
 	_family = VBoxContainer.new()
 	right.add_child(_family)
@@ -166,6 +173,7 @@ func _refresh() -> void:
 	_pop.text = "%s: %s" % [tr("UI_POPULATION"), _num(s.total_population())]
 	_prestige.text = "%s: %d" % [tr("UI_PRESTIGE"), int(s.prestige)]
 	_refresh_news()
+	_refresh_dynasty()
 	_check_dialog()
 	_refresh_regions()
 	_refresh_region()
@@ -192,6 +200,52 @@ func _refresh_news() -> void:
 		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_news.add_child(t)
+
+
+func _refresh_dynasty() -> void:
+	_clear(_fam)
+	var s = Game.sim.state
+	var fam: Dictionary = s.family
+	if fam.is_empty():
+		_fam_title.text = ""
+		return
+	_fam_title.text = "%s %s" % [tr("UI_FAMILY"), fam["name"]]
+	var h: Dictionary = Dynasty.head(fam)
+	if not h.is_empty():
+		_fam.add_child(_label("%s: %s (%d %s)" % [tr("UI_FAMILY_HEAD"), h["first"], Dynasty.age(h, s.year), tr("UI_AGE")], 15))
+		var tl := []
+		for t in h["traits"]:
+			tl.append(tr("TRAIT_" + String(t).to_upper()))
+		var tlab := _label("   " + ", ".join(tl), 14, GREEN)
+		tlab.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		tlab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_fam.add_child(tlab)
+	var e: Dictionary = Dynasty.heir(fam)
+	if not e.is_empty():
+		_fam.add_child(_label("%s: %s (%d %s)" % [tr("UI_HEIR"), e["first"], Dynasty.age(e, s.year), tr("UI_AGE")], 15))
+	var kids := 0
+	for m in fam["members"]:
+		if m.get("alive", true) and m.get("parent", "") != "":
+			kids += 1
+	_fam.add_child(_label("%s: %d" % [tr("UI_CHILDREN"), kids], 15))
+	for i in range(s.family_news.size() - 1, maxi(-1, s.family_news.size() - 3), -1):
+		var n: Dictionary = s.family_news[i]
+		var txt := ""
+		match String(n["key"]):
+			"death":
+				txt = tr("FAM_DEATH") % [n["name"], int(n["age"])]
+			"succession":
+				txt = tr("FAM_SUCCESSION") % [n["name"], int(n["age"])]
+			"marriage":
+				txt = tr("FAM_MARRIAGE") % [n["name"], n["other"]]
+			"birth":
+				txt = tr("FAM_BIRTH") % [n["name"], n["parent"]]
+			"extinct":
+				txt = tr("FAM_EXTINCT") % [n["name"]]
+		var l := _label("%d: %s" % [int(n["year"]), txt], 14)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_fam.add_child(l)
 
 
 ## Offene Entscheidung: Spiel anhalten und fragen

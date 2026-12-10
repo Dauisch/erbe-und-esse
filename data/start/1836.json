@@ -282,7 +282,7 @@
     1
    ],
    [
-    "sawmill",
+    "brickworks",
     0,
     1,
     "family"
@@ -596,5 +596,65 @@
    ]
   }
  ],
- "events": "res://data/events/history_1836.json"
+ "events": "res://data/events/history_1836.json",
+ "family": {
+  "name": "Hagedorn",
+  "seat": "duisburg",
+  "_doc": "Erfundene Familie (keine echten Personen). traits: geschaeftssinn, sparsam, ehrgeizig, gebildet, robust, kraenklich.",
+  "members": [
+   {
+    "id": "wilhelm",
+    "first": "Wilhelm",
+    "born": 1791,
+    "sex": "m",
+    "traits": [
+     "geschaeftssinn",
+     "sparsam"
+    ],
+    "spouse": "johanna"
+   },
+   {
+    "id": "johanna",
+    "first": "Johanna",
+    "born": 1798,
+    "sex": "f",
+    "traits": [
+     "gebildet"
+    ],
+    "spouse": "wilhelm"
+   },
+   {
+    "id": "friedrich",
+    "first": "Friedrich",
+    "born": 1817,
+    "sex": "m",
+    "traits": [
+     "ehrgeizig"
+    ],
+    "parent": "wilhelm"
+   },
+   {
+    "id": "luise",
+    "first": "Luise",
+    "born": 1821,
+    "sex": "f",
+    "traits": [
+     "gebildet",
+     "robust"
+    ],
+    "parent": "wilhelm"
+   },
+   {
+    "id": "carl",
+    "first": "Carl",
+    "born": 1824,
+    "sex": "m",
+    "traits": [
+     "kraenklich"
+    ],
+    "parent": "wilhelm"
+   }
+  ],
+  "head": "wilhelm"
+ }
 }

@@ -34,12 +34,16 @@ var events_done: Array = []
 var effects: Array = []
 var pending: Array = []
 var news: Array = []
+## Familie des Spielers (siehe dynasty.gd) und Familiennachrichten
+var family: Dictionary = {}
+var family_news: Array = []
 
 
 func setup_from_start(data, start: Dictionary, map: Dictionary) -> void:
 	year = int(start["year"])
 	week = 1
 	treasury = float(start.get("treasury", 0))
+	family = start.get("family", {}).duplicate(true)
 	techs = start.get("techs", []).duplicate()
 	for r in map["regions"]:
 		var id: String = r["id"]
@@ -100,7 +104,7 @@ func date_text() -> String:
 func to_dict() -> Dictionary:
 	return {
 		"version": 2,
-		"year": year, "week": week, "treasury": treasury, "debt": debt, "prestige": prestige, "events_done": events_done, "effects": effects, "pending": pending, "news": news, "techs": techs,
+		"year": year, "week": week, "treasury": treasury, "debt": debt, "prestige": prestige, "events_done": events_done, "effects": effects, "pending": pending, "news": news, "family": family, "family_news": family_news, "techs": techs,
 		"companies": companies, "company_ids": company_ids, "private_capital": private_capital, "price_index": price_index, "construction": construction,
 		"regions": regions, "region_ids": region_ids,
 		"prices": prices, "supply": supply, "demand": demand,
@@ -117,6 +121,8 @@ func from_dict(d: Dictionary) -> void:
 	effects = d.get("effects", [])
 	pending = d.get("pending", [])
 	news = d.get("news", [])
+	family = d.get("family", {})
+	family_news = d.get("family_news", [])
 	techs = d["techs"]
 	regions = d["regions"]
 	region_ids = d["region_ids"]
