@@ -57,7 +57,7 @@ func setup_from_start(data, start: Dictionary, map: Dictionary) -> void:
 			})
 	for c in start.get("companies", []):
 		company_ids.append(c["id"])
-		companies[c["id"]] = {"name": c["name"], "region": c["region"], "cash": float(c["cash"]), "focus": c["focus"].duplicate()}
+		companies[c["id"]] = {"name": c["name"], "region": c["region"], "cash": float(c["cash"]), "focus": c["focus"].duplicate(), "debt": 0.0, "founded": int(c.get("founded", 0)), "founding": c.get("founding", []).duplicate(), "started": not c.has("founding")}
 		for own in c.get("owns", []):
 			var found := false
 			for b in regions[own[0]]["buildings"]:

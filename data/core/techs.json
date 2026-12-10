@@ -86,7 +86,7 @@
    ],
    "note": "Bessemer-Birne: Krupp Essen 1862, Hoesch Dortmund 1871. Stahlschienen ersetzen Eisenschienen.",
    "demand": {
-    "steel": 0.9,
+    "steel": 1.6,
     "machines": 0.06
    }
   },

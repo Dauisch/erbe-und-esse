@@ -41,7 +41,11 @@ const BUILD_WEEKS := 26.0
 const INTEREST := 0.05            # Zins pro Jahr auf Kredite der Familie
 const LOAN_BASE := 30000.0        # Kreditrahmen ohne Sicherheiten
 const LOAN_COLLATERAL := 0.5      # zusätzlich je Taler Wert der eigenen Betriebe
-const SCRAP_VALUE := 0.25         # Anteil der Baukosten, den man beim Abriss zurückbekommt
+const SCRAP_VALUE := 0.25
+const COMPANY_LOAN_BASE := 20000.0  # Kreditrahmen einer Firma ohne Sicherheiten
+const COMPANY_REPAY := 0.1          # Anteil der Kasse, mit dem Firmen pro Woche tilgen
+const CASH_SOFT_CAP := 1000000.0    # darüber schütten Firmen mehr aus (sonst horten sie)
+const EXTRA_PAYOUT := 0.05         # Anteil der Baukosten, den man beim Abriss zurückbekommt
 
 var data: GameData
 var state: WorldState
@@ -254,6 +258,30 @@ func family_assets() -> float:
 	return v
 
 
+## Gründung: die Firma baut ihr erstes Werk (aus Kasse und Kredit), z. B. Hoesch 1871 in Dortmund
+func _found_company(cid: String) -> void:
+	var c: Dictionary = state.companies[cid]
+	c["started"] = true
+	for e in c.get("founding", []):
+		for i in int(e[2]):
+			var cost := build_cost(e[1])
+			_add_level(e[0], e[1], cid)
+			if c["cash"] >= cost:
+				c["cash"] -= cost
+			else:
+				c["debt"] = float(c.get("debt", 0.0)) + cost - c["cash"]
+				c["cash"] = 0.0
+
+
+func company_assets(cid: String) -> float:
+	var v := 0.0
+	for rid in state.region_ids:
+		for b in state.regions[rid]["buildings"]:
+			if b["owner"] == cid:
+				v += build_cost(b["type"]) * b["level"]
+	return v
+
+
 func max_debt() -> float:
 	return LOAN_BASE + family_assets() * LOAN_COLLATERAL
 
@@ -381,7 +409,18 @@ func tick() -> void:
 	state.treasury += family_income
 	last_family_income = family_income
 	for cid in state.company_ids:
-		state.companies[cid]["cash"] *= 1.0 - PAYOUT
+		var c: Dictionary = state.companies[cid]
+		if int(c.get("founded", 0)) > state.year:
+			continue
+		var debt := float(c.get("debt", 0.0))
+		if debt > 0.0:
+			c["cash"] -= debt * INTEREST / 52.0
+			var rep_amt := minf(debt, maxf(0.0, c["cash"]) * COMPANY_REPAY)
+			c["debt"] = debt - rep_amt
+			c["cash"] -= rep_amt
+		c["cash"] *= 1.0 - PAYOUT
+		if c["cash"] > CASH_SOFT_CAP:
+			c["cash"] -= (c["cash"] - CASH_SOFT_CAP) * EXTRA_PAYOUT
 	state.private_capital *= 1.0 - PAYOUT
 
 	# 5. Preise (lokale Güter wie Wasser haben keinen Marktpreis)
@@ -468,7 +507,16 @@ func _invest() -> void:
 	state.private_capital = minf(state.private_capital, CAPITAL_CAP)
 	var built_goods := {}  # pro Monat höchstens ein neuer Betrieb je Gut, damit nicht alle gleichzeitig bauen
 	for inv in investors:
+		if inv != "others" and int(state.companies[inv].get("founded", 0)) > state.year:
+			continue
+		if inv != "others" and not state.companies[inv].get("started", true):
+			_found_company(inv)
 		var cash: float = state.private_capital if inv == "others" else state.companies[inv]["cash"]
+		# Firmen dürfen Kredit aufnehmen (Banken wie Schaaffhausen, ab 1848 Aktienbanken)
+		var credit := 0.0
+		if inv != "others":
+			credit = maxf(0.0, COMPANY_LOAN_BASE + company_assets(inv) * LOAN_COLLATERAL - float(state.companies[inv].get("debt", 0.0)))
+		cash += credit
 		var focus: Array = [] if inv == "others" else state.companies[inv]["focus"]
 		# a) Verlustbetriebe schließen eine Ebene, gute werden modernisiert
 		for rid in state.region_ids:
@@ -535,7 +583,12 @@ func _invest() -> void:
 		if inv == "others":
 			state.private_capital = cash
 		else:
-			state.companies[inv]["cash"] = cash
+			var c: Dictionary = state.companies[inv]
+			if cash < credit:
+				c["debt"] = float(c.get("debt", 0.0)) + credit - cash
+				c["cash"] = 0.0
+			else:
+				c["cash"] = cash - credit
 
 
 ## Menschen ziehen dorthin, wo es im Verhältnis zur Bevölkerung viel Arbeit gibt.

@@ -5,6 +5,18 @@ Der Lauf spielt 1836 bis 1880 ohne Spieler und vergleicht mit den echten Einwohn
 
 ![Balance](balance_1836_1880.png)
 
+## Stand 11.12.2026, vierter Lauf (Firmenkredite, Gründungen)
+
+Köln 93 %, Bonn 127 %, Düsseldorf 96 %, Elberfeld 71 %, Duisburg 110 %, Essen 81 %, Bochum 113 %, Dortmund 68 %, Münster 104 %.
+
+Neu:
+- **Firmenkredite:** Firmen leihen bis 20.000 Taler plus die Hälfte ihres Betriebswerts (5 % Zins, Tilgung 10 % der Kasse pro Woche). Krupp wächst jetzt (225 Ebenen 1880).
+- **Firmen horten weniger:** Kasse über 1 Mio. wird stärker ausgeschüttet.
+- **Gründungen:** Bayer (1863, Elberfeld, Farbenfabrik), Hoesch (1871, Dortmund, Stahlwerk), Thyssen (1871, Duisburg) mit erstem Werk bei Gründung.
+- Stahlnachfrage nach Bessemer höher (Schienen, Brücken, Schiffe).
+
+Offen: Dortmund und Essen noch zu klein (Zechen wachsen zu langsam nach 1870), Elberfeld (Bandweberei fehlt), Bonn/Bochum etwas zu groß.
+
 ## Stand 10.12.2026, dritter Lauf (Stahl, Maschinen, Färberei, Teerfarben)
 
 | Stadt | 1836 | Simulation 1880 | echt 1880 | Treffer |
