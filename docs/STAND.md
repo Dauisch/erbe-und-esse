@@ -49,7 +49,7 @@ MVP-Umfang: 25 Regionen Rheinland/Westfalen, ~25 Güter, 15 Betriebstypen mit 3 
 Köln 98 %, Bonn 113 %, Düsseldorf 89 %, Elberfeld 71 %, Duisburg 99 %, Essen 86 %, Bochum 101 %, Dortmund 65 %, Münster 101 %.
 
 ## Stadtansicht (Probebild, Regeln gelten für alle Städte)
-Regeln in `docs/stadtgenerator.md`, Stile in `docs/baustile.md`. Kurz: nichts überlappt (Belegungsraster), alle Straßen verbunden (Breitensuche ab Markt), radial-konzentrisch statt Raster, Markt + Hauptstraße + Brücke + Mauer (1836) bzw. Ring (1880), innen dicht, außen Gärten, Stilmix mit Varianten, 1880 nicht nur hohe Häuser, Viertel (Arbeiter/Geschäft/Villen) nur wo historisch belegt, reine Büroviertel erst ab 1920er. Häuserzahl folgt Einwohnern, Felder weichen nach außen. Testwerkzeuge (nicht im Repo): Node-Harness mit three@0.128, Screenshots mit Playwright.
+Regeln in `docs/stadtgenerator.md`, Stile in `docs/baustile.md`. Kurz: nichts überlappt (Belegungsraster), alle Straßen verbunden (Breitensuche ab Markt), radial-konzentrisch statt Raster, Markt + Hauptstraße + Brücke + Mauer (1836) bzw. Ring (1880), innen dicht, außen Gärten, Stilmix mit Varianten, 1880 nicht nur hohe Häuser, Viertel (Arbeiter/Geschäft/Villen) nur wo historisch belegt, reine Büroviertel erst ab 1920er. Brückenkopf-Ort gegenüber (Köln: Deutz mit Festung, Alt St. Heribert, ab 1872 Gasmotorenfabrik). Häuserzahl folgt Einwohnern, Felder weichen nach außen. Testwerkzeuge (nicht im Repo): Node-Harness mit three@0.128, Screenshots mit Playwright.
 
 ## Offen und halb geplant (nichts davon vergessen)
 **Phase 1 Rest**
@@ -65,6 +65,7 @@ Regeln in `docs/stadtgenerator.md`, Stile in `docs/baustile.md`. Kurz: nichts ü
 
 **Stadt (Phase 2)**
 - Generator von JavaScript-Probebild nach Godot übertragen (`src/city/`).
+- Brückenkopf-Orte und feste Bauten je Stadt in die Kartendaten (bisher nur im Probebild fest für Köln/Deutz).
 - Viertel je Stadt mit Quelle in die Kartendaten (`data/maps/*.json`), Recherche mit alten Stadtplänen und Fotos.
 - Stil-Presets (rheinisch, Hanse, Preußen, Sachsen, Süd, Südwest) und Top-15-Städte im Generator nutzen.
 - Luis wollte das Stil-Feedback eventuell noch ergänzen.

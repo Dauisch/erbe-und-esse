@@ -361,15 +361,15 @@ function tryTown(year,pop,Rr){
  {let q=late?placeFree(grid,18,18,M.x+14,M.z+14,40):placeFree(grid,16,14,M.x+13,M.z+12,40);if(q){rathaus(g,q[0],q[1]+(late?1:0),late);specials++}
   if(late){q=placeFree(grid,18,12,M.x-16,M.z+16,50);if(q){markthalle(g,q[0],q[1]);specials++}q=placeFree(grid,14,12,M.x+8,M.z+30,50);if(q){warenhaus(g,q[0],q[1]);specials++}}}
  // 5. Häuser entlang aller Straßen, innen dicht, außen mit Gärten und Abstand
- const lots=[];
- for(const s of roads){if(s.k==='ufer')continue;const a=Math.atan2(s.z1-s.z0,s.x1-s.x0),len=Math.hypot(s.x1-s.x0,s.z1-s.z0),tx=Math.cos(a),tz=Math.sin(a),hw=RW[s.k]/2;
+ const mkLots=(roads,M,Rw,lots)=>{for(const s of roads){if(s.k==='ufer')continue;const a=Math.atan2(s.z1-s.z0,s.x1-s.x0),len=Math.hypot(s.x1-s.x0,s.z1-s.z0),tx=Math.cos(a),tz=Math.sin(a),hw=RW[s.k]/2;
   for(const side of [-1,1]){let u=0;const nx=-tz*side,nz=tx*side,ph=Math.atan2(nx,nz);
    while(u<len){const mx=s.x0+tx*(u+3),mz=s.z0+tz*(u+3),dC=Math.hypot(mx-M.x,mz-M.z),inner=dC<Rw-2,dist=district(mx,mz,inner),vil=dist==='villa',L=vil?8+rnd()*2:inner?3.4+rnd()*1.6:3.8+rnd()*1.8,D=vil?7+rnd():inner?3.8+rnd()*.6:4.2+rnd(),gap=vil?4+rnd()*3:inner?.3+rnd()*.5:1.8+rnd()*2.4,m=u+L/2;
     if(m+L/2>len+1.5)break;
     const o={L,D,H:2.6+rnd()*1.2,inner,dist,seg:s,yd:vil?8:inner?.7:4,fm:vil?3:inner?.6:1.2,gable:inner?rnd()<.55:rnd()<.3,roofC:rnd()<.6?C.tile:(rnd()<.6?C.slate:0x6b4a36)};
     o.place=()=>{const off=hw+o.fm+o.D/2;o.x=s.x0+tx*m+nx*off;o.z=s.z0+tz*m+nz*off;o.ry=ph;o.r=[o.x,o.z,ph,-o.L/2-(o.inner?.05:.35),o.L/2+(o.inner?.05:.35),-o.D/2-o.fm+.2,o.D/2+o.yd]};o.place();
     o.cornerAt=()=>{const lxX=Math.cos(ph),lxZ=-Math.sin(ph),dot=Math.sign(lxX*tx+lxZ*tz),off=hw+o.fm+1;for(const dir of [-1,1]){const px=s.x0+tx*(m+dir*(o.L/2+1.4))+nx*off,pz=s.z0+tz*(m+dir*(o.L/2+1.4))+nz*off,i=Math.floor(px+W),j=Math.floor(pz+W);if(i>=0&&j>=0&&i<N&&j<N&&grid.raw[j*N+i]===2)return dir*dot}return 0};
-    o.main=s.k==='haupt'||s.k==='ring'||s.k==='plaza';o.d=dC+rnd()*3;lots.push(o);u+=L+gap}}}
+    o.main=s.k==='haupt'||s.k==='ring'||s.k==='plaza';o.d=dC+rnd()*3;lots.push(o);u+=L+gap}}}return lots};
+ const lots=mkLots(roads,M,Rw,[]);
  lots.sort((a,b)=>a.d-b.d);
  let housed=colonyCap,count=colonyN,maxD=12;
  for(const o of lots){if(housed>=pop)break;const dr=o.d/Math.max(Rr,1);
@@ -385,8 +385,40 @@ function tryTown(year,pop,Rr){
   const D0=o.D;if(o.kind==='villa'){}else if(!o.inner&&(o.kind==='grunder'||o.kind==='shop'))o.D=7;else if(!o.inner&&o.kind==='tenement')o.D=6.5;o.place();
   if(!grid.orFree(...o.r)){if(o.D===D0)continue;o.D=D0;o.kind=late?'brick':'timber';o.corner=0;o.place();if(!grid.orFree(...o.r))continue}
   grid.orTake(...o.r);house(g,o);housed+=KIND[o.kind].cap;count++;maxD=Math.max(maxD,o.d)}
+ let fields=0;
+ // 5b. Deutz auf der anderen Rheinseite: kleine Nachbarstadt am Brückenkopf (bis 1888 eigene Gemeinde)
+ {for(let j=0;j<Math.floor(-38+W);j++)for(let i=0;i<N;i++)if(grid.raw[j*N+i]===1)grid.raw[j*N+i]=0;   // Land jenseits des Flusses freigeben
+  const DZ={x:M.x,z:-44},dpop=Math.max(400,pop*(late?.14:.07)),dLen=late?95:55,st=segs.length;
+  line(DZ.x,-40,-Math.PI/2,0,dLen,'haupt');                                  // Deutzer Freiheit, Verlängerung der Brücke
+  line(DZ.x-(late?110:55),-43,0,0,late?220:110,'ufer',false);                // Deutzer Ufer
+  for(const [zz,half] of late?[[-58,60],[-74,70],[-92,60],[-110,45]]:[[-58,34],[-76,26]]){line(DZ.x,zz,0,RW.haupt/2,half,'radial');line(DZ.x,zz,Math.PI,RW.haupt/2,half,'radial')}
+  if(late)for(const xx of [-34,34,-62,62])line(DZ.x+xx,-58,-Math.PI/2,RW.radial/2,52,'gasse');
+  const ds=segs.splice(st);
+  for(const s2 of ds){const r=segRect(s2);grid.orEach(...r,(v,idx)=>{grid.set(idx,2)});
+   const len=Math.hypot(s2.x1-s2.x0,s2.z1-s2.z0),m=box(g,len+RW[s2.k]*.5,.05,RW[s2.k],RC[s2.k],(s2.x0+s2.x1)/2,s2.k==='haupt'?.01:-.01,(s2.z0+s2.z1)/2);m.rotation.y=r[2];m.castShadow=false;roads.push(s2)}
+  // Alt St. Heribert (ehemalige Abtei) am Ufer, Festung Deutz, ab 1872 die Gasmotorenfabrik
+  let q=placeFree(grid,12,18,DZ.x-16,-54,20);if(q){const k=grp(g,q[0],q[1],0,{n:'Alt St. Heribert',s:'Kirche der alten Abtei Deutz',t:'Die Benediktinerabtei wurde 1803 aufgelöst. Die Kirche am Rheinufer blieb die Pfarrkirche von Deutz.'});
+   box(k,8,7,12,0xd8cfbf,0,0,1.5);roof(k,8.4,4,12.4,0x4d5560,0,7,1.5,Math.PI/2);box(k,4.4,15,4.4,0xd8cfbf,0,0,-6.5);const sp=mesh(ROOF,0x4d5560,k);sp.scale.set(4.6,5,4.6);sp.position.set(0,15,-6.5);specials++}
+  q=placeFree(grid,28,26,DZ.x+(late?40:34),late?-130:-70,late?60:30);if(q){const f=grp(g,q[0],q[1],0,{n:'Festung Deutz',s:'Preußische Festung (ab 1816)',t:'Köln und Deutz sind Festungsstädte. Das Fort am Brückenkopf schützt die Rheinbrücke, darin liegt eine Kürassier-Kaserne.'});
+   for(const [x,z,w,d] of [[0,-11.5,24,2],[0,11.5,24,2],[-11.5,0,2,24],[11.5,0,2,24]])box(f,w,3.4,d,0x8f877a,x,0,z);
+   for(const [x,z] of [[-12,-12],[12,-12],[-12,12],[12,12]]){const b=box(f,5,3.6,5,0x8f877a,x,0,z);b.rotation.y=Math.PI/4}
+   box(f,16,6,5,0xb9a993,0,0,-3);roof(f,5.4,2.4,16.4,0x4d5560,0,6,-3,0);box(f,8,5,4,0xb9a993,-3,0,5);roof(f,4.4,2,8.4,0x4d5560,-3,5,5,0);specials++}
+  if(late){q=placeFree(grid,30,18,DZ.x+70,-50,30);if(q){const f=grp(g,q[0],q[1],0,{n:'Gasmotorenfabrik Deutz',s:'Maschinenbau (ab 1872)',t:'Hier bauen Nicolaus Otto und Eugen Langen Gasmotoren. 1876 läuft hier der erste Viertaktmotor. Braucht Stahl und Kohle, liefert Maschinen.'});
+    box(f,26,7,12,0xa5482f,0,0,-1);for(let i=0;i<5;i++){const r=mesh(SAW,0x4d5560,f);r.scale.set(12,2.6,5.2);r.position.set(0,7,-5+i*2.6-1);r.rotation.y=Math.PI/2}
+    box(f,10,5,4,0xb9a993,-7,0,7);box(f,1.4,18,1.4,0x8a3a25,10,0,6);smoke(f,10,18,6);specials++}}
+  // Häuser: 1836 kleinstädtisch (Fachwerk, einige Bürgerhäuser), 1880 Arbeiter- und Bürgerhäuser für die Fabriken
+  const dl=mkLots(ds,DZ,late?40:30,[]).sort((a,b)=>a.d-b.d);let dh=0;
+  for(const o of dl){if(dh>=dpop)break;const r=rnd();
+   o.kind=late?(o.main?(r<.4?'grunder':r<.7?'shop':'brick'):(r<.35?'brick':r<.6?'tenement':r<.8?'timber':'grunder')):(o.main&&r<.4?'burgher':'timber');
+   o.corner=(o.kind==='grunder'||o.kind==='shop')?o.cornerAt():0;if(o.kind==='grunder'||o.kind==='shop'||o.kind==='tenement'){o.roofC=C.slate;o.gable=false}
+   o.place();if(!grid.orFree(...o.r))continue;grid.orTake(...o.r);house(g,o);dh+=KIND[o.kind].cap;count++}
+  // Felder und Wald jenseits von Deutz
+  const dR=Math.max(...dl.filter(o=>o.kind).map(o=>Math.hypot(o.x-DZ.x,o.z-DZ.z)),30)+8;
+  for(let z=-W+2;z<-52;z+=8)for(let x=-W;x<W-12;x+=12){const cx=x+6,cz=z+4,d=Math.hypot(cx-DZ.x,cz-DZ.z);if(d<dR||!grid.free(x,z,x+12,z+8))continue;grid.take(x,z,x+12,z+8);
+   if(d<dR+60&&rnd()<.85){const f=grp(g,cx,cz,0,{n:'Feld',s:'Fruchtbarkeit 7 von 10',t:'Rechtsrheinisches Ackerland vor Deutz und Kalk.'});const c=fieldC[Math.floor(rnd()*fieldC.length)];for(let s3=0;s3<4;s3++)plane(f,11.4,1.8,s3%2?c:new T.Color(c).multiplyScalar(.9).getHex(),0,0,-3+s3*2);fields++}
+   else for(let i=0;i<4;i++)tree(g,x+1+rnd()*10,z+1+rnd()*6,.8+rnd()*.6)}}
  // 6. Felder, Höfe und Wald nur auf freiem Land außerhalb der Stadt
- const townR=maxD+8;let fields=0;
+ const townR=maxD+8;
  for(let z=-22;z<W-8;z+=8)for(let x=-W;x<W-12;x+=12){const cx=x+6,cz=z+4,d=Math.hypot(cx-M.x,cz-M.z);if(d<townR||!grid.free(x,z,x+12,z+8))continue;
   grid.take(x,z,x+12,z+8);
   if(d<townR+70&&rnd()<.9){if(rnd()<.05){const f=grp(g,cx,cz,0,{n:'Bauernhof',s:'Gehöft',t:'So klein kann ein Spiel beginnen: ein Hof, eine Familie, ein paar Felder.'});plane(f,11,7,0x8f8a5a,0,0,0);box(f,5,3,3.4,0xe8dcc0,-2,0,-1);roof(f,3.9,2.2,5.4,0x8b3a2a,-2,3,-1,Math.PI/2);box(f,4,3.4,4,0x7a5a3a,3,0,1);roof(f,4.6,2.4,4.4,0x5c4430,3,3.4,1)}

@@ -28,6 +28,13 @@ Fluss und Ufer → Wahrzeichen (Dom) → Hafen, Sägewerk → Straßennetz → B
 
 Größe: Altstadtradius = 44–88 m je nach Einwohnern. 1880 kommen weitere Ausfallstraßen in der Neustadt dazu.
 
+## Brückenkopf-Ort auf der anderen Flussseite
+Wo es ihn historisch gab, entsteht gegenüber am Brückenende ein eigener kleiner Ort mit eigener Hauptstraße, Uferstraße und Querstraßen (eigenes, zusammenhängendes Netz ab der Brücke).
+- Größe: 1836 etwa 7 %, 1880 etwa 14 % der Hauptstadt (Deutz: ca. 4.000 bzw. 15.000 Einwohner).
+- 1836 Kleinstadt: Fachwerk, an der Hauptstraße einige Bürgerhäuser. 1880: Gründerzeit- und Geschäftshäuser an der Hauptstraße, sonst Backstein, Mietshäuser, ältere Fachwerkhäuser.
+- Feste Bauten je Stadt aus den Kartendaten. Köln/Deutz: Alt St. Heribert am Ufer, Festung Deutz (preußisch, ab 1816), ab 1872 Gasmotorenfabrik Deutz (Otto und Langen).
+- Weitere Beispiele: Mainz/Kastel, Koblenz/Ehrenbreitstein, Düsseldorf/Oberkassel (erst ab 1898 mit Brücke).
+
 ## Dichte
 - **Innen (Altstadt):** Häuser 3,4–5 m breit, Lücke 0,3–0,8 m, kleiner Hof, kein Dachüberstand, 55 % traufständig/giebelständig gemischt.
 - **Außen:** Lücke 1,8–4,2 m, Gärten 4 m.
