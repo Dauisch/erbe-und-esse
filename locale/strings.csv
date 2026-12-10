@@ -151,3 +151,5 @@ UI_PIXEL,Pixel,Pixel
 UI_HOUSES,Häuser,houses
 UI_CITY_HELP,Ziehen zum Drehen und Kippen. Mausrad oder zwei Finger zum Zoomen. Gebäude antippen für Infos.,Drag to rotate and tilt. Mouse wheel or two fingers to zoom. Tap a building for details.
 UI_VIEW_CITY,Stadt ansehen,View town
+UI_NEWS,Nachrichten,News
+UI_PRESTIGE,Ansehen,Prestige

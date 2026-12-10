@@ -13,6 +13,7 @@ var buildings: Dictionary = {}    # id -> {category, stages[], fertility?, depos
 var basket: Array = []            # [{good, tier, amount}]
 var techs: Array = []             # [{id, year, unlocks[]}] nach Jahr sortiert
 var errors: Array[String] = []
+var events: Array = []            # historische Ereignisse [{id, year, week, title{}, text{}, effects[], choices[]}]
 
 
 static func read_json(path: String) -> Variant:
@@ -71,3 +72,18 @@ func is_local(good: String) -> bool:
 ## Betriebs-ids in Dateireihenfolge (Dictionary behält die Einfügereihenfolge)
 func building_ids() -> Array:
 	return buildings.keys()
+
+
+func load_events(path: String) -> void:
+	var e: Variant = read_json(path)
+	if e is Dictionary:
+		events = e.get("events", [])
+	else:
+		errors.append("Ereignisse fehlen: " + path)
+
+
+func event(id: String) -> Dictionary:
+	for e in events:
+		if e["id"] == id:
+			return e
+	return {}

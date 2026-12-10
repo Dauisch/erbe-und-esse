@@ -63,6 +63,8 @@ static func new_game(start_path: String) -> RefCounted:
 		return null
 	var start: Dictionary = GameData.read_json(start_path)
 	var map: Dictionary = GameData.read_json(start["map"])
+	if start.has("events"):
+		d.load_events(start["events"])
 	var s := WorldState.new()
 	s.setup_from_start(d, start, map)
 	return load("res://src/sim/simulation.gd").new(d, s)
@@ -82,6 +84,8 @@ func apply_command(cmd: Dictionary) -> bool:
 			return _cmd_loan(float(cmd["amount"]))
 		"repay":
 			return _cmd_repay(float(cmd["amount"]))
+		"event_choice":
+			return _cmd_event_choice(String(cmd["id"]), int(cmd["choice"]))
 		"add_tech":
 			if not state.techs.has(cmd["tech"]):
 				state.techs.append(cmd["tech"])
@@ -315,6 +319,77 @@ func family_buildings() -> Array:
 	return out
 
 
+# ---------------------------------------------------------------- Ereignisse
+
+## Produkt aller aktiven Faktoren einer Art (harvest, export, invest); good optional
+func effect_factor(kind: String, good := "") -> float:
+	var f := 1.0
+	for e in state.effects:
+		if e["kind"] == kind and (not e.has("good") or e["good"] == good):
+			f *= float(e["value"])
+	return f
+
+
+func effect_sum(kind: String) -> float:
+	var v := 0.0
+	for e in state.effects:
+		if e["kind"] == kind:
+			v += float(e["value"])
+	return v
+
+
+func _check_events() -> void:
+	for ev in data.events:
+		if state.events_done.has(ev["id"]) or int(ev["year"]) != state.year or int(ev["week"]) > state.week:
+			continue
+		state.events_done.append(ev["id"])
+		_apply_effects(ev.get("effects", []))
+		state.news.append({"id": ev["id"], "year": state.year, "week": state.week})
+		if state.news.size() > 30:
+			state.news.pop_front()
+		if ev.has("choices"):
+			state.pending.append({"id": ev["id"], "weeks": 8})
+			return
+	# ohne Wahl gilt nach 8 Wochen die erste Möglichkeit
+	for i in range(state.pending.size() - 1, -1, -1):
+		state.pending[i]["weeks"] = int(state.pending[i]["weeks"]) - 1
+		if state.pending[i]["weeks"] <= 0:
+			_cmd_event_choice(state.pending[i]["id"], 0)
+
+
+func _apply_effects(list: Array) -> void:
+	for e in list:
+		match String(e["kind"]):
+			"treasury":
+				state.treasury += float(e["value"])
+			"prestige":
+				state.prestige += float(e["value"])
+			_:
+				var copy: Dictionary = e.duplicate()
+				copy["weeks"] = int(e.get("weeks", 1))
+				state.effects.append(copy)
+
+
+func _age_effects() -> void:
+	for i in range(state.effects.size() - 1, -1, -1):
+		state.effects[i]["weeks"] = int(state.effects[i]["weeks"]) - 1
+		if state.effects[i]["weeks"] <= 0:
+			state.effects.remove_at(i)
+
+
+func _cmd_event_choice(id: String, choice: int) -> bool:
+	for i in state.pending.size():
+		if state.pending[i]["id"] == id:
+			var ev: Dictionary = data.event(id)
+			var choices: Array = ev.get("choices", [])
+			if choice < 0 or choice >= choices.size():
+				return false
+			state.pending.remove_at(i)
+			_apply_effects(choices[choice].get("effects", []))
+			return true
+	return false
+
+
 # ---------------------------------------------------------------- Woche
 
 func tick() -> void:
@@ -344,6 +419,8 @@ func tick() -> void:
 			if def.has("deposit"):
 				mult *= minf(1.0, float(r["deposits"].get(def["deposit"], 0)) / 5.0)
 			mult *= float(r.get("bonus", {}).get(b["type"], 1.0))
+			if def["category"] == "agriculture":
+				mult *= effect_factor("harvest")
 			plans.append({"region": rid, "b": b, "stage": stage, "mult": mult})
 			for g in stage["inputs"]:
 				pot_demand[g] += float(stage["inputs"][g]) * mult
@@ -366,6 +443,10 @@ func tick() -> void:
 		if t.has("demand") and state.techs.has(t["id"]):
 			for g in t["demand"]:
 				pop_demand[g] += float(t["demand"][g]) * state.total_population() / 1000.0
+	# Ereignisse (Krieg, Dombau) schaffen zusätzlichen Bedarf
+	for e in state.effects:
+		if e["kind"] == "demand":
+			pop_demand[e["good"]] += float(e["value"]) * total_pop / 1000.0
 	# Baustellen: Betriebe und Wohnungen brauchen Ziegel, Bretter und Steine
 	for g in state.construction:
 		pop_demand[g] += float(state.construction[g]) / BUILD_WEEKS
@@ -431,6 +512,7 @@ func tick() -> void:
 			continue
 		var imp := maxf(0.0, demand[g] - supply[g]) * IMPORT_SHARE
 		var exp := minf(maxf(0.0, supply[g] - demand[g]) * float(data.goods[g].get("export_share", EXPORT_SHARE)), demand[g] * float(data.goods[g].get("export_cap", 0.15)))
+		exp *= effect_factor("export", g)
 		var ratio := PRICE_MAX if supply[g] + imp <= 0.0 else clampf((demand[g] + exp) / (supply[g] + imp), PRICE_MIN, PRICE_MAX)
 		state.imports[g] = imp
 		state.exports[g] = exp
@@ -459,11 +541,13 @@ func tick() -> void:
 	if state.week % 4 == 0:
 		_invest()
 
+	_age_effects()
 	state.week += 1
 	if state.week > state.WEEKS_PER_YEAR:
 		state.week = 1
 		state.year += 1
 		_spread_techs()
+	_check_events()
 
 
 ## Neue Techniken verbreiten sich ab ihrem historischen Jahr von selbst.
@@ -517,6 +601,7 @@ func _invest() -> void:
 		if inv != "others":
 			credit = maxf(0.0, COMPANY_LOAN_BASE + company_assets(inv) * LOAN_COLLATERAL - float(state.companies[inv].get("debt", 0.0)))
 		cash += credit
+		var min_roi := MIN_ROI / maxf(0.1, effect_factor("invest"))
 		var focus: Array = [] if inv == "others" else state.companies[inv]["focus"]
 		# a) Verlustbetriebe schließen eine Ebene, gute werden modernisiert
 		for rid in state.region_ids:
@@ -536,12 +621,12 @@ func _invest() -> void:
 					continue
 				var gain: float = (expected_profit(rid, b["type"], nxt) - expected_profit(rid, b["type"], b["stage"])) * b["level"]
 				var cost: float = upgrade_cost(b)
-				if gain * 52.0 >= cost * MIN_ROI and cash >= cost:
+				if gain * 52.0 >= cost * min_roi and cash >= cost:
 					cash -= cost
 					b["stage"] = nxt
 		# b) beste Neubauten: höchste Rendite, nur wo Arbeiter und Platz da sind
 		for _n in MAX_BUILDS:
-			var best_roi := MIN_ROI
+			var best_roi := min_roi
 			var best_r := ""
 			var best_b := ""
 			for rid in state.region_ids:
@@ -670,6 +755,7 @@ func _update_region(rid: String, supply: Dictionary, demand: Dictionary) -> void
 	r["food_fill"] = tier1 / maxf(1, count)
 	var basic := minf(r["food_fill"], 0.5 + 0.5 * r["water_fill"])
 	var rate := GROWTH_GOOD if basic >= 0.9 else lerpf(GROWTH_WORST, GROWTH_GOOD, clampf((basic - 0.5) / 0.4, 0.0, 1.0))
+	rate += effect_sum("growth") / 52.0
 	var before: float = r["pop"]
 	r["pop"] = maxf(100.0, r["pop"] * (1.0 + rate))
 	r["basic"] = basic

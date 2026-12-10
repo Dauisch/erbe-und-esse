@@ -24,6 +24,10 @@ var _build_list: GridContainer
 var _market: GridContainer
 var _family: VBoxContainer
 var _speed_buttons: Array[Button] = []
+var _news: VBoxContainer
+var _prestige: Label
+var _dialog: PanelContainer
+var _dialog_id := ""
 var _selected := "koeln"
 
 
@@ -69,7 +73,10 @@ func _ready() -> void:
 	mid.add_child(_label(tr("UI_BUILD"), 20, RED))
 	_build_list = _grid(mid, 5)
 	# rechts: Familie, Firmen, Markt
-	var right := _column(cols, tr("UI_YOUR_BUSINESSES"), 0)
+	var right := _column(cols, tr("UI_NEWS"), 380)
+	_news = VBoxContainer.new()
+	right.add_child(_news)
+	right.add_child(_label(tr("UI_YOUR_BUSINESSES"), 20, RED))
 	_family = VBoxContainer.new()
 	right.add_child(_family)
 	right.add_child(_label(tr("UI_MARKET"), 20, RED))
@@ -82,14 +89,15 @@ func _ready() -> void:
 
 func _top_bar() -> Control:
 	var bar := HBoxContainer.new()
-	bar.add_theme_constant_override("separation", 14)
-	bar.add_child(_label(tr("GAME_TITLE"), 28, RED))
-	_date = _label("", 20)
-	_money = _label("", 17)
-	_income = _label("", 17)
-	_debt = _label("", 17)
-	_pop = _label("", 17)
-	for l in [_date, _money, _income, _debt, _pop]:
+	bar.add_theme_constant_override("separation", 10)
+	bar.add_child(_label(tr("GAME_TITLE"), 22, RED))
+	_date = _label("", 18)
+	_money = _label("", 15)
+	_income = _label("", 15)
+	_debt = _label("", 15)
+	_pop = _label("", 15)
+	_prestige = _label("", 15)
+	for l in [_date, _money, _income, _debt, _prestige, _pop]:
 		bar.add_child(l)
 	_status = _label("", 15, GREEN)
 	bar.add_child(_status)
@@ -97,17 +105,18 @@ func _top_bar() -> Control:
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.add_child(spacer)
 	for i in range(Game.SECONDS_PER_WEEK.size()):
-		var b := _button(tr("UI_PAUSE") if i == 0 else "▶".repeat(i))
+		var b := _button("❚❚" if i == 0 else "▶".repeat(i))
+		b.custom_minimum_size.x = 44
 		b.pressed.connect(Game.set_speed.bind(i))
 		_speed_buttons.append(b)
 		bar.add_child(b)
-	var save := _button(tr("UI_SAVE"))
+	var save := _small_button(tr("UI_SAVE"))
 	save.pressed.connect(func(): _flash(tr("UI_SAVED") if Game.save_game() else "Fehler"))
 	bar.add_child(save)
-	var load_b := _button(tr("UI_LOAD"))
+	var load_b := _small_button(tr("UI_LOAD"))
 	load_b.pressed.connect(func(): _flash(tr("UI_LOADED") if Game.load_game() else "Fehler"))
 	bar.add_child(load_b)
-	var lang := _button(tr("UI_LANGUAGE"))
+	var lang := _small_button(tr("UI_LANGUAGE"))
 	lang.pressed.connect(_toggle_language)
 	bar.add_child(lang)
 	return bar
@@ -155,10 +164,73 @@ func _refresh() -> void:
 	_income.add_theme_color_override("font_color", GREEN if sim.last_family_income >= 0.0 else RED)
 	_debt.text = "%s: %s" % [tr("UI_DEBT"), _num(s.debt)]
 	_pop.text = "%s: %s" % [tr("UI_POPULATION"), _num(s.total_population())]
+	_prestige.text = "%s: %d" % [tr("UI_PRESTIGE"), int(s.prestige)]
+	_refresh_news()
+	_check_dialog()
 	_refresh_regions()
 	_refresh_region()
 	_refresh_family()
 	_refresh_market()
+
+
+func _lang() -> String:
+	return "en" if TranslationServer.get_locale().begins_with("en") else "de"
+
+
+func _refresh_news() -> void:
+	_clear(_news)
+	var s = Game.sim.state
+	if s.news.is_empty():
+		_news.add_child(_label(tr("UI_NONE"), 15))
+	for i in range(s.news.size() - 1, maxi(-1, s.news.size() - 4), -1):
+		var n: Dictionary = s.news[i]
+		var ev: Dictionary = Game.sim.data.event(n["id"])
+		if ev.is_empty():
+			continue
+		_news.add_child(_label("%d: %s" % [int(n["year"]), ev["title"][_lang()]], 16, RED))
+		var t := _label(ev["text"][_lang()], 14)
+		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_news.add_child(t)
+
+
+## Offene Entscheidung: Spiel anhalten und fragen
+func _check_dialog() -> void:
+	var s = Game.sim.state
+	if _dialog != null and (s.pending.is_empty() or s.pending[0]["id"] != _dialog_id):
+		_dialog.queue_free()
+		_dialog = null
+		_dialog_id = ""
+	if s.pending.is_empty() or _dialog != null:
+		return
+	_dialog_id = s.pending[0]["id"]
+	var ev: Dictionary = Game.sim.data.event(_dialog_id)
+	Game.set_speed(0)
+	_dialog = PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = PAPER
+	sb.border_color = RED
+	sb.set_border_width_all(3)
+	sb.set_corner_radius_all(8)
+	sb.set_content_margin_all(24)
+	_dialog.add_theme_stylebox_override("panel", sb)
+	_dialog.custom_minimum_size = Vector2(620, 0)
+	_dialog.set_anchors_preset(Control.PRESET_CENTER)
+	add_child(_dialog)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 12)
+	_dialog.add_child(box)
+	box.add_child(_label("%d · %s" % [Game.sim.state.year, ev["title"][_lang()]], 26, RED))
+	var t := _label(ev["text"][_lang()], 17)
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	t.custom_minimum_size.x = 570
+	box.add_child(t)
+	var choices: Array = ev.get("choices", [])
+	for i in choices.size():
+		var b := _button(choices[i]["label"][_lang()])
+		b.pressed.connect(_command.bind({"type": "event_choice", "id": _dialog_id, "choice": i}))
+		box.add_child(b)
+	_dialog.position = (get_viewport_rect().size - Vector2(620, 320)) / 2
 
 
 func _refresh_regions() -> void:
@@ -374,7 +446,7 @@ func _button(text: String) -> Button:
 func _small_button(text: String) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.custom_minimum_size = Vector2(96, 40)
+	b.custom_minimum_size = Vector2(80, 44)
 	b.add_theme_font_size_override("font_size", 15)
 	return b
 
@@ -384,4 +456,14 @@ func _toggle_language_test() -> void:
 	TranslationServer.set_locale("en")
 	_refresh()
 	TranslationServer.set_locale("de")
+	_refresh()
+
+
+## Für Bildschirmfotos: so viele Wochen vorspulen
+func screenshot_setup(args: Array) -> void:
+	if args.size() > 0:
+		for i in int(args[0]):
+			Game.sim.tick()
+	if args.size() > 1:
+		_selected = String(args[1])
 	_refresh()

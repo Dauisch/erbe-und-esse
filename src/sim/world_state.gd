@@ -27,6 +27,13 @@ var price_index: float = 1.0
 ## offene Baustellen: Gut -> noch benötigte Menge
 var construction: Dictionary = {}
 var exports: Dictionary = {}
+## Ansehen der Familie (Spenden, Ereignisse); später für Aufstieg und Heirat
+var prestige: float = 0.0
+## Ereignisse: erledigt, aktive Wirkungen, offene Entscheidungen, Nachrichten
+var events_done: Array = []
+var effects: Array = []
+var pending: Array = []
+var news: Array = []
 
 
 func setup_from_start(data, start: Dictionary, map: Dictionary) -> void:
@@ -93,7 +100,7 @@ func date_text() -> String:
 func to_dict() -> Dictionary:
 	return {
 		"version": 2,
-		"year": year, "week": week, "treasury": treasury, "debt": debt, "techs": techs,
+		"year": year, "week": week, "treasury": treasury, "debt": debt, "prestige": prestige, "events_done": events_done, "effects": effects, "pending": pending, "news": news, "techs": techs,
 		"companies": companies, "company_ids": company_ids, "private_capital": private_capital, "price_index": price_index, "construction": construction,
 		"regions": regions, "region_ids": region_ids,
 		"prices": prices, "supply": supply, "demand": demand,
@@ -105,6 +112,11 @@ func from_dict(d: Dictionary) -> void:
 	week = int(d["week"])
 	treasury = float(d["treasury"])
 	debt = float(d.get("debt", 0.0))
+	prestige = float(d.get("prestige", 0.0))
+	events_done = d.get("events_done", [])
+	effects = d.get("effects", [])
+	pending = d.get("pending", [])
+	news = d.get("news", [])
 	techs = d["techs"]
 	regions = d["regions"]
 	region_ids = d["region_ids"]

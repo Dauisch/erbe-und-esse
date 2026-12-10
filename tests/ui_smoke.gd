@@ -44,6 +44,16 @@ func _ready() -> void:
 	if not fam.is_empty():
 		ui._command({"type": "close", "region": fam[0]["region"], "index": fam[0]["index"]})
 		check(sim.family_buildings().size() == fam.size() - 1 or fam[0]["b"]["level"] > 1, "Abriss")
+	# Ereignis mit Wahl: 1842 Dombau
+	while not (Game.sim.state.year == 1842 and Game.sim.state.week >= 37):
+		Game.sim.tick()
+	Game.week_passed.emit()
+	check(not Game.sim.state.pending.is_empty(), "Dombau-Entscheidung offen")
+	check(ui._dialog != null, "Dialog wird gezeigt")
+	var pr: float = Game.sim.state.prestige
+	ui._command({"type": "event_choice", "id": "dom_1842", "choice": 0})
+	check(Game.sim.state.prestige > pr, "Spende bringt Ansehen")
+	check(Game.sim.state.pending.is_empty(), "Entscheidung erledigt")
 	ui._toggle_language_test()
 	await get_tree().process_frame
 	if fails.is_empty():
