@@ -53,8 +53,14 @@ func _ready() -> void:
 	# Mitte: gewählte Region
 	var mid := _column(cols, "", 0)
 	mid.get_parent().get_parent().size_flags_stretch_ratio = 2.2
+	var head := HBoxContainer.new()
+	mid.add_child(head)
 	_region_head = _label("", 26, RED)
-	mid.add_child(_region_head)
+	_region_head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(_region_head)
+	var city_btn := _small_button(tr("UI_VIEW_CITY"))
+	city_btn.pressed.connect(_open_city)
+	head.add_child(city_btn)
 	_region_info = _label("", 15)
 	_region_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	mid.add_child(_region_info)
@@ -283,6 +289,12 @@ func _refresh_market() -> void:
 
 
 # ---------------------------------------------------------------- Aktionen
+
+func _open_city() -> void:
+	Game.city_region = _selected
+	Game.set_speed(0)
+	get_tree().change_scene_to_file("res://src/city/city_scene.tscn")
+
 
 func _select(rid: String) -> void:
 	_selected = rid

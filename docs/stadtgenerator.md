@@ -1,6 +1,7 @@
 # Regeln für den Stadtgenerator
 
 Gilt für jede Stadtansicht (Kernstädte, ansehbare Städte, Probebild in `docs/mockup/`).
+Im Spiel: `src/city/city_layout.gd` (Logik, getestet mit `tests/city_tests.gd`), `src/city/city_view.gd` (3D-Modelle), `src/city/city_scene.gd` (Kamera, Pixel-Filter, Antippen).
 Vorbild sind echte Stadtpläne des 18./19. Jh. (Köln 1836 mit Schiffbrücke, Köln-Neustadt nach Stübben-Plan 1880, Düsseldorf, Elberfeld).
 
 ## Harte Regeln

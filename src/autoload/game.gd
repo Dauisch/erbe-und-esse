@@ -13,6 +13,8 @@ const START_1836 := "res://data/start/1836.json"
 const SECONDS_PER_WEEK := [0.0, 9.0, 4.6, 1.5, 0.3]
 
 var sim: RefCounted
+## Region, deren Stadtansicht geöffnet wird
+var city_region := "koeln"
 var speed: int = 0
 var _acc: float = 0.0
 

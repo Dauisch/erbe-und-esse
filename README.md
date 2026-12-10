@@ -29,6 +29,13 @@ Aktueller Projektstand, Entscheidungen und offene Punkte: [docs/STAND.md](docs/S
 godot --headless --path . --script res://tests/run_tests.gd
 ```
 
+Stadtgenerator (keine Überlappung, alle Einwohner untergebracht, deterministisch):
+
+```
+godot --headless --path . --script res://tests/city_tests.gd
+godot --headless --path . res://tests/city_smoke.tscn
+```
+
 Oberfläche (klickt sich durch, baut, nimmt Kredit, speichert, lädt):
 
 ```
