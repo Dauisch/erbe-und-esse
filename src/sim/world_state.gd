@@ -41,6 +41,7 @@ func setup_from_start(data, start: Dictionary, map: Dictionary) -> void:
 			"fertility": r.get("fertility", {}).duplicate(),
 			"deposits": r.get("deposits", {}).duplicate(),
 			"bonus": r.get("bonus", {}).duplicate(),
+			"hub": float(r.get("hub", 0.0)),
 			"buildings": [],
 			"water_fill": 1.0,
 			"food_fill": 1.0,

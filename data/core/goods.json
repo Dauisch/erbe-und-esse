@@ -1,5 +1,5 @@
 {
- "_doc": "Güter. base_price in Talern pro Einheit. category: basic, raw, intermediate, luxury, military. local: true = kaum handelbar (z. B. Wasser). export_cap: höchstens so viel (Anteil der Nachfrage im Inland) kann ins Ausland verkauft werden, Standard 0,15.",
+ "_doc": "Güter. base_price in Talern pro Einheit. category: basic, raw, intermediate, luxury, military. local: true = kaum handelbar (z. B. Wasser). export_cap: höchstens so viel (Anteil der Nachfrage im Inland) kann ins Ausland verkauft werden, Standard 0,15. export_share: Anteil eines Überschusses, den der Weltmarkt abnimmt (Standard 0,6).",
  "goods": [
   {
    "id": "water",
@@ -45,7 +45,8 @@
   {
    "id": "clothes",
    "category": "basic",
-   "base_price": 30
+   "base_price": 30,
+   "export_cap": 0.4
   },
   {
    "id": "wood",
@@ -71,7 +72,8 @@
    "id": "coal",
    "category": "raw",
    "base_price": 12,
-   "export_cap": 0.8
+   "export_cap": 0.8,
+   "export_share": 0.8
   },
   {
    "id": "wool",
@@ -97,7 +99,8 @@
    "id": "iron",
    "category": "intermediate",
    "base_price": 35,
-   "export_cap": 0.3
+   "export_cap": 0.3,
+   "export_share": 0.8
   },
   {
    "id": "tools",
@@ -107,7 +110,9 @@
   {
    "id": "cloth",
    "category": "intermediate",
-   "base_price": 22
+   "base_price": 22,
+   "export_cap": 12.0,
+   "export_share": 0.95
   },
   {
    "id": "glass",

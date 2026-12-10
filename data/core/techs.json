@@ -1,14 +1,90 @@
 {
-  "_doc": "Technologien mit dem Jahr, ab dem sie im Rheinland und an der Ruhr verbreitet sind. Sie verbreiten sich von selbst (Diffusion); eigene Forschung kommt später. unlocks = Stufen-ids in buildings.json.",
-  "techs": [
-    {"id": "steam_pump",     "year": 1838, "unlocks": ["steam_pump"],     "note": "Tiefbauzechen: 1837-39 wird bei Essen-Borbeck erstmals die Mergeldecke durchstoßen (Zeche Franz Haniel)."},
-    {"id": "railway",        "year": 1838, "unlocks": [],                 "note": "Erste Strecke im Rheinland: Düsseldorf-Erkrath 1838. Wirkung kommt mit dem Transportsystem (Phase 2)."},
-    {"id": "iron_plough",    "year": 1840, "unlocks": ["iron_plough"],    "note": "Eiserne Pflüge und bessere Fruchtfolge."},
-    {"id": "steam_engine",   "year": 1842, "unlocks": ["steam_engine"],   "note": "Dampfmaschinen in Säge- und Mahlwerken."},
-    {"id": "coke_blast",     "year": 1849, "unlocks": ["coke_blast"],     "note": "Erster Koks-Hochofen an der Ruhr (Mülheim, 1849)."},
-    {"id": "power_loom",     "year": 1850, "unlocks": ["power_loom"],     "note": "Mechanische Webstühle setzen sich im Wuppertal durch."},
-    {"id": "ring_kiln",      "year": 1858, "unlocks": ["ring_kiln"],      "note": "Hoffmannscher Ringofen, Patent 1858."},
-    {"id": "steam_thresher", "year": 1860, "unlocks": ["steam_thresher"], "note": "Dampfdreschmaschinen auf großen Höfen."},
-    {"id": "waterworks",     "year": 1865, "unlocks": ["waterworks"],     "note": "Zentrale Wasserwerke (Köln und Dortmund um 1872)."}
-  ]
+ "_doc": "Technologien mit dem Jahr, ab dem sie im Rheinland und an der Ruhr verbreitet sind. Sie verbreiten sich von selbst (Diffusion); eigene Forschung kommt später. unlocks = Stufen-ids in buildings.json. demand: zusätzlicher Bedarf je 1000 Einwohner und Woche, sobald die Technik verbreitet ist (z. B. Bahnbau braucht Eisen und Kohle).",
+ "techs": [
+  {
+   "id": "steam_pump",
+   "year": 1838,
+   "unlocks": [
+    "steam_pump"
+   ],
+   "note": "Tiefbauzechen: 1837-39 wird bei Essen-Borbeck erstmals die Mergeldecke durchstoßen (Zeche Franz Haniel)."
+  },
+  {
+   "id": "railway",
+   "year": 1838,
+   "unlocks": [],
+   "note": "Erste Strecke im Rheinland: Düsseldorf-Erkrath 1838. Wirkung kommt mit dem Transportsystem (Phase 2).",
+   "demand": {
+    "iron": 0.25,
+    "coal": 1.2,
+    "bricks": 0.5
+   }
+  },
+  {
+   "id": "iron_plough",
+   "year": 1840,
+   "unlocks": [
+    "iron_plough"
+   ],
+   "note": "Eiserne Pflüge und bessere Fruchtfolge."
+  },
+  {
+   "id": "steam_engine",
+   "year": 1842,
+   "unlocks": [
+    "steam_engine"
+   ],
+   "note": "Dampfmaschinen in Säge- und Mahlwerken.",
+   "demand": {
+    "coal": 0.5,
+    "iron": 0.05
+   }
+  },
+  {
+   "id": "coke_blast",
+   "year": 1849,
+   "unlocks": [
+    "coke_blast"
+   ],
+   "note": "Erster Koks-Hochofen an der Ruhr (Mülheim, 1849).",
+   "demand": {
+    "coal": 0.3
+   }
+  },
+  {
+   "id": "power_loom",
+   "year": 1850,
+   "unlocks": [
+    "power_loom"
+   ],
+   "note": "Mechanische Webstühle setzen sich im Wuppertal durch."
+  },
+  {
+   "id": "ring_kiln",
+   "year": 1858,
+   "unlocks": [
+    "ring_kiln"
+   ],
+   "note": "Hoffmannscher Ringofen, Patent 1858."
+  },
+  {
+   "id": "steam_thresher",
+   "year": 1860,
+   "unlocks": [
+    "steam_thresher"
+   ],
+   "note": "Dampfdreschmaschinen auf großen Höfen."
+  },
+  {
+   "id": "waterworks",
+   "year": 1865,
+   "unlocks": [
+    "waterworks"
+   ],
+   "note": "Zentrale Wasserwerke (Köln und Dortmund um 1872).",
+   "demand": {
+    "iron": 0.05
+   }
+  }
+ ]
 }
