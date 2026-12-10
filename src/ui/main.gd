@@ -1,17 +1,30 @@
 extends Control
-## Phase-0/1-Oberfläche: Datum, Tempo, Markt und Regionen als Tabellen.
-## Noch ohne Karte und Stadtansicht. Wird in Phase 2 durch die echte Ansicht ersetzt.
+## Spielbare Wirtschafts-Oberfläche (Ende Phase 1): Regionen wählen, Betriebe bauen,
+## ausbauen und abreißen, Kredit aufnehmen, Markt beobachten, speichern und laden.
+## Große Knöpfe für das iPad. Wird in Phase 2 um Karte und Stadtansicht ergänzt.
 
 const PAPER := Color("efe4cc")
+const PAPER_DARK := Color("e2d3b2")
 const INK := Color("2b2118")
 const RED := Color("8c2d1f")
+const GREEN := Color("3d6b35")
+const LOAN_STEP := 10000.0
 
 var _date: Label
 var _money: Label
+var _income: Label
+var _debt: Label
 var _pop: Label
+var _status: Label
+var _region_list: VBoxContainer
+var _region_head: Label
+var _region_info: Label
+var _buildings: GridContainer
+var _build_list: GridContainer
 var _market: GridContainer
-var _regions: GridContainer
+var _family: VBoxContainer
 var _speed_buttons: Array[Button] = []
+var _selected := "koeln"
 
 
 func _ready() -> void:
@@ -20,22 +33,41 @@ func _ready() -> void:
 	bg.color = PAPER
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
-	var root := VBoxContainer.new()
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.add_theme_constant_override("separation", 12)
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 20)
+		margin.add_theme_constant_override("margin_" + side, 16)
 	add_child(margin)
+	var root := VBoxContainer.new()
+	root.add_theme_constant_override("separation", 10)
 	margin.add_child(root)
 	root.add_child(_top_bar())
 	var cols := HBoxContainer.new()
 	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	cols.add_theme_constant_override("separation", 24)
+	cols.add_theme_constant_override("separation", 18)
 	root.add_child(cols)
-	_regions = _table(cols, "UI_REGIONS", 4)
-	_market = _table(cols, "UI_MARKET", 4)
+	# links: Regionen
+	var left := _column(cols, tr("UI_REGIONS"), 230)
+	_region_list = VBoxContainer.new()
+	left.add_child(_region_list)
+	# Mitte: gewählte Region
+	var mid := _column(cols, "", 0)
+	mid.get_parent().get_parent().size_flags_stretch_ratio = 2.2
+	_region_head = _label("", 26, RED)
+	mid.add_child(_region_head)
+	_region_info = _label("", 15)
+	_region_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	mid.add_child(_region_info)
+	mid.add_child(_label(tr("UI_BUILDINGS"), 20, RED))
+	_buildings = _grid(mid, 7)
+	mid.add_child(_label(tr("UI_BUILD"), 20, RED))
+	_build_list = _grid(mid, 5)
+	# rechts: Familie, Firmen, Markt
+	var right := _column(cols, tr("UI_YOUR_BUSINESSES"), 0)
+	_family = VBoxContainer.new()
+	right.add_child(_family)
+	right.add_child(_label(tr("UI_MARKET"), 20, RED))
+	_market = _grid(right, 3)
 	Game.week_passed.connect(_refresh)
 	Game.speed_changed.connect(_on_speed)
 	_on_speed(Game.speed)
@@ -44,15 +76,17 @@ func _ready() -> void:
 
 func _top_bar() -> Control:
 	var bar := HBoxContainer.new()
-	bar.add_theme_constant_override("separation", 10)
-	var title := _label(tr("GAME_TITLE"), 30, RED)
-	bar.add_child(title)
-	_date = _label("", 22)
-	_money = _label("", 18)
-	_pop = _label("", 18)
-	for l in [_date, _money, _pop]:
-		l.custom_minimum_size.x = 180
+	bar.add_theme_constant_override("separation", 14)
+	bar.add_child(_label(tr("GAME_TITLE"), 28, RED))
+	_date = _label("", 20)
+	_money = _label("", 17)
+	_income = _label("", 17)
+	_debt = _label("", 17)
+	_pop = _label("", 17)
+	for l in [_date, _money, _income, _debt, _pop]:
 		bar.add_child(l)
+	_status = _label("", 15, GREEN)
+	bar.add_child(_status)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.add_child(spacer)
@@ -61,57 +95,223 @@ func _top_bar() -> Control:
 		b.pressed.connect(Game.set_speed.bind(i))
 		_speed_buttons.append(b)
 		bar.add_child(b)
+	var save := _button(tr("UI_SAVE"))
+	save.pressed.connect(func(): _flash(tr("UI_SAVED") if Game.save_game() else "Fehler"))
+	bar.add_child(save)
+	var load_b := _button(tr("UI_LOAD"))
+	load_b.pressed.connect(func(): _flash(tr("UI_LOADED") if Game.load_game() else "Fehler"))
+	bar.add_child(load_b)
 	var lang := _button(tr("UI_LANGUAGE"))
 	lang.pressed.connect(_toggle_language)
 	bar.add_child(lang)
 	return bar
 
 
-func _table(parent: Control, title_key: String, columns: int) -> GridContainer:
+func _column(parent: Control, title: String, min_w: int) -> VBoxContainer:
+	var panel := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = PAPER_DARK
+	sb.set_corner_radius_all(6)
+	sb.set_content_margin_all(10)
+	panel.add_theme_stylebox_override("panel", sb)
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL if min_w == 0 else Control.SIZE_FILL
+	panel.custom_minimum_size.x = min_w
+	parent.add_child(panel)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	panel.add_child(scroll)
 	var box := VBoxContainer.new()
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	parent.add_child(box)
-	box.add_child(_label(tr(title_key), 22, RED))
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	box.add_child(scroll)
+	box.add_theme_constant_override("separation", 6)
+	scroll.add_child(box)
+	if title != "":
+		box.add_child(_label(title, 20, RED))
+	return box
+
+
+func _grid(parent: Control, columns: int) -> GridContainer:
 	var grid := GridContainer.new()
 	grid.columns = columns
-	grid.add_theme_constant_override("h_separation", 24)
-	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(grid)
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 4)
+	parent.add_child(grid)
 	return grid
 
 
+# ---------------------------------------------------------------- Anzeige
+
 func _refresh() -> void:
-	var s = Game.sim.state
+	var sim = Game.sim
+	var s = sim.state
 	_date.text = s.date_text()
-	_money.text = "%s: %d" % [tr("UI_TREASURY"), int(s.treasury)]
-	_pop.text = "%s: %d" % [tr("UI_POPULATION"), int(s.total_population())]
+	_money.text = "%s: %s" % [tr("UI_TREASURY"), _num(s.treasury)]
+	_income.text = "%s: %s" % [tr("UI_INCOME"), _num(sim.last_family_income)]
+	_income.add_theme_color_override("font_color", GREEN if sim.last_family_income >= 0.0 else RED)
+	_debt.text = "%s: %s" % [tr("UI_DEBT"), _num(s.debt)]
+	_pop.text = "%s: %s" % [tr("UI_POPULATION"), _num(s.total_population())]
+	_refresh_regions()
+	_refresh_region()
+	_refresh_family()
+	_refresh_market()
+
+
+func _refresh_regions() -> void:
+	_clear(_region_list)
+	var s = Game.sim.state
+	for rid in s.region_ids:
+		var r: Dictionary = s.regions[rid]
+		var b := _button("%s  %s" % [tr("REGION_" + rid.to_upper()), _num(r["pop"])])
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.toggle_mode = true
+		b.button_pressed = rid == _selected
+		b.pressed.connect(_select.bind(rid))
+		_region_list.add_child(b)
+
+
+func _refresh_region() -> void:
+	var sim = Game.sim
+	var s = sim.state
+	var r: Dictionary = s.regions[_selected]
+	_region_head.text = "%s  ·  %s %s" % [tr("REGION_" + _selected.to_upper()), _num(r["pop"]), tr("UI_POPULATION")]
+	var dep := []
+	for k in r["deposits"]:
+		dep.append("%s %d" % [tr("GOOD_" + String(k).to_upper()), int(r["deposits"][k])])
+	var fert := []
+	for k in r["fertility"]:
+		fert.append("%s %d" % [tr("SOIL_" + String(k).to_upper()), int(r["fertility"][k])])
+	_region_info.text = "%s %d %%   %s %d %%   %s %d %%%s\n%s: %s\n%s: %s" % [
+		tr("UI_EMPLOYMENT"), int(float(r.get("employment", 1.0)) * 100),
+		tr("UI_FOOD"), int(float(r.get("food_fill", 1.0)) * 100),
+		tr("UI_WATER"), int(float(r.get("water_fill", 1.0)) * 100),
+		("   " + tr("UI_RIVER")) if r["river"] else "",
+		tr("UI_DEPOSITS"), ", ".join(dep) if not dep.is_empty() else tr("UI_NONE"),
+		tr("UI_FERTILITY"), ", ".join(fert)]
+	# bestehende Betriebe
+	_clear(_buildings)
+	for h in ["", "UI_STAGE", "UI_LEVELS", "UI_OWNER", "UI_PROFIT", "", ""]:
+		_buildings.add_child(_label(tr(h) if h != "" else "", 14, RED))
+	var list: Array = r["buildings"]
+	for i in list.size():
+		var b: Dictionary = list[i]
+		var stage: Dictionary = sim.data.buildings[b["type"]]["stages"][b["stage"]]
+		var profit: float = sim.expected_profit(_selected, b["type"], b["stage"])
+		var mine: bool = b["owner"] == "family"
+		_buildings.add_child(_label(tr("BLD_" + String(b["type"]).to_upper()), 15, RED if mine else INK))
+		_buildings.add_child(_label(tr("STAGE_" + String(stage["id"]).to_upper()), 15))
+		_buildings.add_child(_label(str(b["level"]), 15))
+		_buildings.add_child(_label(_owner_name(b["owner"]), 15))
+		_buildings.add_child(_label(_num(profit * b["level"]), 15, GREEN if profit >= 0.0 else RED))
+		if mine:
+			var up := _small_button(tr("UI_UPGRADE"))
+			var can_up: bool = sim.can_upgrade(_selected, i)
+			up.disabled = not can_up
+			if can_up:
+				up.tooltip_text = "%s %s" % [tr("UI_COST"), _num(sim.upgrade_cost(b))]
+			up.pressed.connect(_command.bind({"type": "upgrade", "region": _selected, "index": i}))
+			_buildings.add_child(up)
+			var cl := _small_button(tr("UI_CLOSE"))
+			cl.pressed.connect(_command.bind({"type": "close", "region": _selected, "index": i}))
+			_buildings.add_child(cl)
+		else:
+			_buildings.add_child(Control.new())
+			_buildings.add_child(Control.new())
+	# neu bauen
+	_clear(_build_list)
+	for h in ["", "UI_COST", "UI_PROFIT", "UI_RETURN", ""]:
+		_build_list.add_child(_label(tr(h) if h != "" else "", 14, RED))
+	for bid in sim.data.building_ids():
+		if not sim.allowed_here(_selected, bid):
+			continue
+		var cost: float = sim.build_cost(bid)
+		var st: int = sim.best_stage(bid)
+		var p: float = sim.expected_profit(_selected, bid, st)
+		_build_list.add_child(_label(tr("BLD_" + bid.to_upper()), 15))
+		_build_list.add_child(_label(_num(cost), 15))
+		_build_list.add_child(_label(_num(p), 15, GREEN if p >= 0.0 else RED))
+		_build_list.add_child(_label("%d %%" % int(p * 52.0 / cost * 100.0), 15, GREEN if p > 0.0 else RED))
+		var btn := _small_button(tr("UI_BUILD"))
+		btn.disabled = not sim.can_build(_selected, bid)
+		if btn.disabled:
+			btn.text = tr("UI_TOO_EXPENSIVE") if sim.has_room(_selected, bid) else tr("UI_NO_ROOM")
+		btn.pressed.connect(_command.bind({"type": "build", "region": _selected, "building": bid}))
+		_build_list.add_child(btn)
+
+
+func _refresh_family() -> void:
+	_clear(_family)
+	var sim = Game.sim
+	var s = sim.state
+	var mine: Array = sim.family_buildings()
+	if mine.is_empty():
+		_family.add_child(_label(tr("UI_NONE"), 15))
+	for e in mine:
+		var b: Dictionary = e["b"]
+		_family.add_child(_label("%s, %s ×%d: %s" % [tr("BLD_" + String(b["type"]).to_upper()), tr("REGION_" + String(e["region"]).to_upper()), b["level"], _num(e["profit"])], 15, GREEN if e["profit"] >= 0.0 else RED))
+	var row := HBoxContainer.new()
+	var loan := _small_button(tr("UI_LOAN"))
+	loan.disabled = s.debt + LOAN_STEP > sim.max_debt()
+	loan.pressed.connect(_command.bind({"type": "loan", "amount": LOAN_STEP}))
+	row.add_child(loan)
+	var repay := _small_button(tr("UI_REPAY"))
+	repay.disabled = s.debt <= 0.0 or s.treasury < minf(LOAN_STEP, s.debt)
+	repay.pressed.connect(_command.bind({"type": "repay", "amount": LOAN_STEP}))
+	row.add_child(repay)
+	_family.add_child(row)
+	_family.add_child(_label(tr("UI_COMPANIES"), 20, RED))
+	for cid in s.company_ids:
+		var c: Dictionary = s.companies[cid]
+		_family.add_child(_label("%s: %s %s" % [c["name"], tr("UI_CASH"), _num(c["cash"])], 14))
+
+
+func _refresh_market() -> void:
 	_clear(_market)
-	for h in ["UI_GOOD", "UI_PRICE", "UI_SUPPLY", "UI_DEMAND"]:
-		_market.add_child(_label(tr(h), 16, RED))
-	for g in Game.sim.data.good_ids:
-		var base: float = Game.sim.data.base_price(g)
+	var sim = Game.sim
+	var s = sim.state
+	for h in ["UI_GOOD", "UI_PRICE", ""]:
+		_market.add_child(_label(tr(h) if h != "" else "%", 14, RED))
+	for g in sim.data.good_ids:
+		var base: float = sim.data.base_price(g)
 		var price: float = s.prices[g]
 		var col := INK
 		if price > base * 1.2:
 			col = RED
 		elif price < base * 0.8:
-			col = Color("3d6b35")
-		_market.add_child(_label(tr("GOOD_" + g.to_upper()), 16))
-		_market.add_child(_label("%.1f" % price, 16, col))
-		_market.add_child(_label("%.0f" % s.supply[g], 16))
-		_market.add_child(_label("%.0f" % s.demand[g], 16))
-	_clear(_regions)
-	for h in ["", "UI_POPULATION", "Nahrung", "Wasser"]:
-		_regions.add_child(_label(tr(h) if h.begins_with("UI_") else h, 16, RED))
-	for rid in s.region_ids:
-		var r: Dictionary = s.regions[rid]
-		_regions.add_child(_label(tr("REGION_" + rid.to_upper()), 16))
-		_regions.add_child(_label("%d" % int(r["pop"]), 16))
-		_regions.add_child(_label("%d %%" % int(r["food_fill"] * 100), 16))
-		_regions.add_child(_label("%d %%" % int(r["water_fill"] * 100), 16))
+			col = GREEN
+		_market.add_child(_label(tr("GOOD_" + g.to_upper()), 14))
+		_market.add_child(_label("%.1f" % price, 14, col))
+		_market.add_child(_label("%d" % int(price / base * 100.0), 14, col))
+
+
+# ---------------------------------------------------------------- Aktionen
+
+func _select(rid: String) -> void:
+	_selected = rid
+	_refresh()
+
+
+func _command(cmd: Dictionary) -> void:
+	if not Game.command(cmd):
+		_flash("✗", RED)
+	_refresh()
+
+
+func _flash(text: String, col: Color = GREEN) -> void:
+	_status.text = text
+	_status.add_theme_color_override("font_color", col)
+	get_tree().create_timer(2.0).timeout.connect(func(): if is_instance_valid(_status): _status.text = "")
+	_refresh()
+
+
+func _owner_name(owner: String) -> String:
+	if owner == "family":
+		return tr("UI_FAMILY")
+	if owner == "others":
+		return tr("UI_OTHERS")
+	if owner == "city":
+		return tr("UI_CITY")
+	if Game.sim.state.companies.has(owner):
+		return Game.sim.state.companies[owner]["name"]
+	return owner
 
 
 func _on_speed(speed: int) -> void:
@@ -124,9 +324,23 @@ func _toggle_language() -> void:
 	get_tree().reload_current_scene()
 
 
+# ---------------------------------------------------------------- Bausteine
+
 func _clear(node: Node) -> void:
 	for c in node.get_children():
+		node.remove_child(c)
 		c.queue_free()
+
+
+func _num(v: float) -> String:
+	var n := int(round(v))
+	var neg := n < 0
+	var t := str(absi(n))
+	var out := ""
+	while t.length() > 3:
+		out = "." + t.substr(t.length() - 3) + out
+		t = t.substr(0, t.length() - 3)
+	return ("-" if neg else "") + t + out
 
 
 func _label(text: String, size: int, color: Color = INK) -> Label:
@@ -141,5 +355,21 @@ func _button(text: String) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.custom_minimum_size = Vector2(56, 48)
-	b.add_theme_font_size_override("font_size", 18)
+	b.add_theme_font_size_override("font_size", 17)
 	return b
+
+
+func _small_button(text: String) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = Vector2(96, 40)
+	b.add_theme_font_size_override("font_size", 15)
+	return b
+
+
+## Für den Rauchtest: Sprache wechseln, ohne die Szene neu zu laden
+func _toggle_language_test() -> void:
+	TranslationServer.set_locale("en")
+	_refresh()
+	TranslationServer.set_locale("de")
+	_refresh()

@@ -54,3 +54,95 @@ GOOD_STEEL,Stahl,Steel
 GOOD_MACHINES,Maschinen,Machinery
 GOOD_DYES,Farbstoffe,Dyes
 GOOD_DYED_CLOTH,Gefärbtes Tuch,Dyed cloth
+BLD_GRAIN_FARM,Getreidehof,Grain farm
+BLD_VEGETABLE_GARDEN,Gemüsegärtnerei,Market garden
+BLD_FISHERY,Fischerei,Fishery
+BLD_LIVESTOCK_FARM,Viehhof,Livestock farm
+BLD_WELL,Wasserversorgung,Water supply
+BLD_LOGGING_CAMP,Holzfällerei,Logging camp
+BLD_SAWMILL,Sägewerk,Sawmill
+BLD_QUARRY,Steinbruch,Quarry
+BLD_BRICKWORKS,Ziegelei,Brickworks
+BLD_COAL_MINE,Zeche,Coal mine
+BLD_IRON_MINE,Erzgrube,Iron mine
+BLD_IRONWORKS,Eisenhütte,Ironworks
+BLD_SMITHY,Schmiede,Smithy
+BLD_BAKERY,Bäckerei,Bakery
+BLD_BREWERY,Brauerei,Brewery
+BLD_WEAVER,Weberei,Weaving mill
+BLD_TAILOR,Schneiderei,Tailor
+BLD_CARPENTER,Schreinerei,Carpenter
+BLD_VINEYARD,Weinberg,Vineyard
+BLD_FLAX_FARM,Flachsanbau,Flax farm
+BLD_STEELWORKS,Stahlwerk,Steelworks
+BLD_MACHINE_WORKS,Maschinenfabrik,Machine works
+BLD_DYEHOUSE,Färberei,Dyehouse
+BLD_CHEMICAL_WORKS,Farbenfabrik,Dye works
+STAGE_HAND,Handarbeit,By hand
+STAGE_PLOUGH,Eisenpflug,Iron plough
+STAGE_STEAM,Dampf,Steam
+STAGE_BOATS,Boote,Boats
+STAGE_PASTURE,Weide,Pasture
+STAGE_WELL,Brunnen,Well
+STAGE_PUMP,Pumpwerk,Pumping station
+STAGE_WORKS,Wasserwerk,Waterworks
+STAGE_AXE,Axt,Axe
+STAGE_WATER_WHEEL,Wasserrad,Water wheel
+STAGE_PICK,Hacke,Pick
+STAGE_FIELD_KILN,Feldbrand,Field kiln
+STAGE_RING_KILN,Ringofen,Ring kiln
+STAGE_STEAM_PUMP,Dampfpumpe,Steam pump
+STAGE_CHARCOAL,Holzkohle,Charcoal
+STAGE_COKE,Koks-Hochofen,Coke furnace
+STAGE_FORGE,Esse,Forge
+STAGE_OVEN,Backofen,Oven
+STAGE_HOUSE,Brauhaus,Brewhouse
+STAGE_HANDLOOM,Handwebstuhl,Handloom
+STAGE_POWERLOOM,Mechanischer Webstuhl,Power loom
+STAGE_SHOP,Werkstatt,Workshop
+STAGE_TERRACES,Terrassen,Terraces
+STAGE_PUDDLING,Puddelofen,Puddling furnace
+STAGE_BESSEMER,Bessemer-Birne,Bessemer converter
+STAGE_WORKSHOP,Werkstatt,Workshop
+STAGE_STEEL,Stahlbau,Steel construction
+STAGE_MADDER,Krapp,Madder
+STAGE_ANILINE,Anilinfarben,Aniline dyes
+STAGE_TAR,Teerfarben,Coal-tar dyes
+UI_INCOME,Einkommen/Woche,Income/week
+UI_DEBT,Kredit,Loan
+UI_LOAN,+ Kredit 10.000,+ Loan 10 000
+UI_REPAY,Tilgen 10.000,Repay 10 000
+UI_SAVE,Speichern,Save
+UI_LOAD,Laden,Load
+UI_BUILDINGS,Betriebe,Businesses
+UI_BUILD,Bauen,Build
+UI_UPGRADE,Ausbauen,Upgrade
+UI_CLOSE,Abreißen,Demolish
+UI_COST,Kosten,Cost
+UI_PROFIT,Gewinn/Woche,Profit/week
+UI_RETURN,Rendite/Jahr,Return/year
+UI_OWNER,Besitzer,Owner
+UI_LEVELS,Ebenen,Levels
+UI_STAGE,Stufe,Stage
+UI_FAMILY,Familie,Family
+UI_OTHERS,Kleinbesitzer,Small owners
+UI_CITY,Stadt,Town
+UI_EMPLOYMENT,Beschäftigung,Employment
+UI_FOOD,Nahrung,Food
+UI_WATER,Wasser,Water
+UI_DEPOSITS,Lagerstätten,Deposits
+UI_FERTILITY,Boden,Soil
+UI_NO_ROOM,kein Platz,no room
+UI_TOO_EXPENSIVE,zu teuer,too expensive
+UI_SAVED,Gespeichert,Saved
+UI_LOADED,Geladen,Loaded
+UI_COMPANIES,Firmen,Companies
+UI_CASH,Kasse,Cash
+UI_YOUR_BUSINESSES,Deine Betriebe,Your businesses
+UI_NONE,keine,none
+UI_RIVER,am Fluss,on the river
+SOIL_GRAIN,Getreide,Grain
+SOIL_VEGETABLES,Gemüse,Vegetables
+SOIL_PASTURE,Weide,Pasture
+SOIL_FOREST,Wald,Forest
+SOIL_WINE,Wein,Wine

@@ -38,6 +38,10 @@ const RIVER_SLOTS := 8.0          # Ebenen je Betrieb, der einen Fluss braucht (
 const BUILD_MATERIALS := {"bricks": 12.0, "planks": 8.0, "stone": 4.0, "tools": 0.5}
 const HOUSING_MATERIALS := {"bricks": 1.2, "planks": 0.8, "stone": 0.3}
 const BUILD_WEEKS := 26.0
+const INTEREST := 0.05            # Zins pro Jahr auf Kredite der Familie
+const LOAN_BASE := 30000.0        # Kreditrahmen ohne Sicherheiten
+const LOAN_COLLATERAL := 0.5      # zusätzlich je Taler Wert der eigenen Betriebe
+const SCRAP_VALUE := 0.25         # Anteil der Baukosten, den man beim Abriss zurückbekommt
 
 var data: GameData
 var state: WorldState
@@ -68,6 +72,12 @@ func apply_command(cmd: Dictionary) -> bool:
 			return _cmd_build(cmd["region"], cmd["building"])
 		"upgrade":
 			return _cmd_upgrade(cmd["region"], int(cmd["index"]))
+		"close":
+			return _cmd_close(cmd["region"], int(cmd["index"]))
+		"loan":
+			return _cmd_loan(float(cmd["amount"]))
+		"repay":
+			return _cmd_repay(float(cmd["amount"]))
 		"add_tech":
 			if not state.techs.has(cmd["tech"]):
 				state.techs.append(cmd["tech"])
@@ -79,6 +89,8 @@ func apply_command(cmd: Dictionary) -> bool:
 func can_build(region_id: String, building_id: String) -> bool:
 	if not state.regions.has(region_id) or not data.buildings.has(building_id):
 		return false
+	if data.buildings[building_id].get("public", false):
+		return false
 	var def: Dictionary = data.buildings[building_id]
 	var r: Dictionary = state.regions[region_id]
 	if def.has("deposit") and float(r["deposits"].get(def["deposit"], 0)) <= 0.0:
@@ -88,6 +100,41 @@ func can_build(region_id: String, building_id: String) -> bool:
 	if not _has_room(region_id, building_id):
 		return false
 	return state.treasury >= build_cost(building_id)
+
+
+## Darf der Betrieb hier überhaupt stehen (Lagerstätte, Fluss)? Platz und Geld zählen nicht.
+func allowed_here(region_id: String, building_id: String) -> bool:
+	var def: Dictionary = data.buildings[building_id]
+	var r: Dictionary = state.regions[region_id]
+	if def.get("public", false):
+		return false
+	if def.has("deposit") and float(r["deposits"].get(def["deposit"], 0)) <= 0.0:
+		return false
+	if def.get("requires", "") == "river" and not r["river"]:
+		return false
+	return true
+
+
+func has_room(region_id: String, building_id: String) -> bool:
+	return _has_room(region_id, building_id)
+
+
+func best_stage(building_id: String) -> int:
+	return _best_stage(building_id)
+
+
+func can_upgrade(region_id: String, index: int) -> bool:
+	var list: Array = state.regions[region_id]["buildings"]
+	if index < 0 or index >= list.size():
+		return false
+	var b: Dictionary = list[index]
+	var stages: Array = data.buildings[b["type"]]["stages"]
+	if b["stage"] + 1 >= stages.size():
+		return false
+	var tech: Variant = stages[b["stage"] + 1]["tech"]
+	if tech != null and not state.techs.has(tech):
+		return false
+	return b["owner"] != "family" or state.treasury >= upgrade_cost(b)
 
 
 func build_cost(building_id: String) -> float:
@@ -183,6 +230,63 @@ func _cmd_upgrade(region_id: String, index: int) -> bool:
 	return true
 
 
+func _cmd_close(region_id: String, index: int) -> bool:
+	if not state.regions.has(region_id):
+		return false
+	var list: Array = state.regions[region_id]["buildings"]
+	if index < 0 or index >= list.size() or list[index]["owner"] != "family":
+		return false
+	var b: Dictionary = list[index]
+	state.treasury += build_cost(b["type"]) * SCRAP_VALUE
+	b["level"] -= 1
+	if b["level"] <= 0:
+		list.remove_at(index)
+	return true
+
+
+## Wert aller Betriebe der Familie (Baukosten je Ebene)
+func family_assets() -> float:
+	var v := 0.0
+	for rid in state.region_ids:
+		for b in state.regions[rid]["buildings"]:
+			if b["owner"] == "family":
+				v += build_cost(b["type"]) * b["level"]
+	return v
+
+
+func max_debt() -> float:
+	return LOAN_BASE + family_assets() * LOAN_COLLATERAL
+
+
+func _cmd_loan(amount: float) -> bool:
+	if amount <= 0.0 or state.debt + amount > max_debt() + 0.01:
+		return false
+	state.debt += amount
+	state.treasury += amount
+	return true
+
+
+func _cmd_repay(amount: float) -> bool:
+	amount = minf(amount, state.debt)
+	if amount <= 0.0 or state.treasury < amount:
+		return false
+	state.debt -= amount
+	state.treasury -= amount
+	return true
+
+
+## Gebäude der Familie mit Gewinn pro Woche, für die Oberfläche
+func family_buildings() -> Array:
+	var out := []
+	for rid in state.region_ids:
+		var list: Array = state.regions[rid]["buildings"]
+		for i in list.size():
+			var b: Dictionary = list[i]
+			if b["owner"] == "family":
+				out.append({"region": rid, "index": i, "b": b, "profit": expected_profit(rid, b["type"], b["stage"]) * b["level"]})
+	return out
+
+
 # ---------------------------------------------------------------- Woche
 
 func tick() -> void:
@@ -273,6 +377,7 @@ func tick() -> void:
 			state.companies[owner]["cash"] += value
 		elif value > 0.0:
 			state.private_capital += value * OTHERS_REINVEST
+	family_income -= state.debt * INTEREST / 52.0
 	state.treasury += family_income
 	last_family_income = family_income
 	for cid in state.company_ids:

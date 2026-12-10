@@ -7,6 +7,8 @@ const WEEKS_PER_YEAR := 52
 var year: int = 1836
 var week: int = 1
 var treasury: float = 0.0
+## Kredite der Familie (Zins siehe Simulation.INTEREST)
+var debt: float = 0.0
 var techs: Array = []
 ## region_id -> {pop, river, fertility{}, deposits{}, buildings[{type, stage, level, owner}], water_fill, food_fill}
 var regions: Dictionary = {}
@@ -91,7 +93,7 @@ func date_text() -> String:
 func to_dict() -> Dictionary:
 	return {
 		"version": 2,
-		"year": year, "week": week, "treasury": treasury, "techs": techs,
+		"year": year, "week": week, "treasury": treasury, "debt": debt, "techs": techs,
 		"companies": companies, "company_ids": company_ids, "private_capital": private_capital, "price_index": price_index, "construction": construction,
 		"regions": regions, "region_ids": region_ids,
 		"prices": prices, "supply": supply, "demand": demand,
@@ -102,6 +104,7 @@ func from_dict(d: Dictionary) -> void:
 	year = int(d["year"])
 	week = int(d["week"])
 	treasury = float(d["treasury"])
+	debt = float(d.get("debt", 0.0))
 	techs = d["techs"]
 	regions = d["regions"]
 	region_ids = d["region_ids"]

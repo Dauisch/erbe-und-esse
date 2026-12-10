@@ -1,5 +1,5 @@
 {
- "_doc": "Betriebe. Mengen pro Woche bei voller Stufe 1 Ebene (level). workers = benötigte Arbeiter. fertility: welches Fruchtbarkeits-Feld der Region die Ausbeute multipliziert (0-10, 5 = normal). deposit: benötigte Lagerstätte. Kalibrierung Phase 1: bei Grundpreisen hat Stufe 0 etwa 10-20 % Gewinnspanne, spätere Stufen mehr. prefers: Lagerstätte, die den Standort attraktiver macht (keine Pflicht).",
+ "_doc": "Betriebe. Mengen pro Woche bei voller Stufe 1 Ebene (level). workers = benötigte Arbeiter. fertility: welches Fruchtbarkeits-Feld der Region die Ausbeute multipliziert (0-10, 5 = normal). deposit: benötigte Lagerstätte. Kalibrierung Phase 1: bei Grundpreisen hat Stufe 0 etwa 10-20 % Gewinnspanne, spätere Stufen mehr. prefers: Lagerstätte, die den Standort attraktiver macht (keine Pflicht). public: baut nur die Stadt (Wasser), nicht Spieler oder Firmen.",
  "buildings": [
   {
    "id": "grain_farm",
@@ -127,7 +127,8 @@
       "water": 15000
      }
     }
-   ]
+   ],
+   "public": true
   },
   {
    "id": "logging_camp",

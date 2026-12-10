@@ -1,0 +1,59 @@
+extends Node
+## Rauchtest der Oberfläche mit echtem Autoload.
+## Start: godot --headless --path . res://tests/ui_smoke.tscn
+## Klickt sich durch Regionen, baut, baut aus, reißt ab, nimmt Kredit, speichert und lädt.
+
+var ui: Control
+var fails: Array[String] = []
+
+
+func _ready() -> void:
+	ui = load("res://src/ui/main.tscn").instantiate()
+	add_child(ui)
+	await get_tree().process_frame
+	var sim = Game.sim
+	check(tr("BLD_COAL_MINE") != "BLD_COAL_MINE", "Übersetzungen geladen")
+	for rid in sim.state.region_ids:
+		ui._select(rid)
+	ui._select("koeln")
+	var t0: float = sim.state.treasury
+	ui._command({"type": "loan", "amount": 10000.0})
+	check(is_equal_approx(sim.state.debt, 10000.0), "Kredit aufgenommen")
+	check(is_equal_approx(sim.state.treasury, t0 + 10000.0), "Kredit in der Kasse")
+	# billigsten erlaubten Betrieb bauen
+	var cheapest := ""
+	for bid in sim.data.building_ids():
+		if sim.can_build("koeln", bid) and (cheapest == "" or sim.build_cost(bid) < sim.build_cost(cheapest)):
+			cheapest = bid
+	check(cheapest != "", "In Köln ist etwas baubar")
+	if cheapest != "":
+		var n0: int = sim.family_buildings().size()
+		ui._command({"type": "build", "region": "koeln", "building": cheapest})
+		check(sim.family_buildings().size() == n0 + 1, "Familienbetrieb gebaut (%s)" % cheapest)
+	for i in 30:
+		sim.tick()
+		Game.week_passed.emit()
+	check(sim.last_family_income != 0.0, "Familie hat Einkommen oder Kosten")
+	ui._command({"type": "repay", "amount": 10000.0})
+	check(Game.save_game("ui_smoke"), "Speichern")
+	var debt: float = sim.state.debt
+	sim.tick()
+	check(Game.load_game("ui_smoke"), "Laden")
+	check(is_equal_approx(Game.sim.state.debt, debt), "Kredit nach Laden gleich")
+	var fam: Array = sim.family_buildings()
+	if not fam.is_empty():
+		ui._command({"type": "close", "region": fam[0]["region"], "index": fam[0]["index"]})
+		check(sim.family_buildings().size() == fam.size() - 1 or fam[0]["b"]["level"] > 1, "Abriss")
+	ui._toggle_language_test()
+	await get_tree().process_frame
+	if fails.is_empty():
+		print("UI-RAUCHTEST BESTANDEN")
+	else:
+		for f in fails:
+			printerr("FEHLER: ", f)
+	get_tree().quit(0 if fails.is_empty() else 1)
+
+
+func check(cond: bool, msg: String) -> void:
+	if not cond:
+		fails.append(msg)

@@ -18,6 +18,7 @@ var _acc: float = 0.0
 
 
 func _ready() -> void:
+	TranslationServer.set_locale("de")  # Standard Deutsch, umschaltbar in der Oberfläche
 	new_game()
 
 

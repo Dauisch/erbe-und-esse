@@ -29,6 +29,14 @@ Aktueller Projektstand, Entscheidungen und offene Punkte: [docs/STAND.md](docs/S
 godot --headless --path . --script res://tests/run_tests.gd
 ```
 
+Oberfläche (klickt sich durch, baut, nimmt Kredit, speichert, lädt):
+
+```
+godot --headless --path . res://tests/ui_smoke.tscn
+```
+
+Bildschirmfoto ohne Monitor (Linux): `xvfb-run godot --path . --rendering-driver opengl3 res://tools/screenshot.tscn -- res://src/ui/main.tscn /tmp/ui.png`
+
 Prüft: Daten laden, 35 Jahre Simulation ohne Absturz und mit Preisen in den Grenzen,
 Baubefehle, Determinismus (wichtig für späteren Mehrspieler) und Speichern/Laden.
 

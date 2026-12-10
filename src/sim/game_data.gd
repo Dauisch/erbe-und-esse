@@ -66,3 +66,8 @@ func base_price(good: String) -> float:
 
 func is_local(good: String) -> bool:
 	return bool(goods[good].get("local", false))
+
+
+## Betriebs-ids in Dateireihenfolge (Dictionary behält die Einfügereihenfolge)
+func building_ids() -> Array:
+	return buildings.keys()
