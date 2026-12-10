@@ -1,0 +1,9 @@
+{
+ "_doc": "Wahrzeichen und Stiftungen. cost in Talern, weeks Bauzeit. once: nur einmal im Spiel (sonst je Region einmal). effects bei Fertigstellung: prestige, growth (Zuschlag aufs Bevölkerungswachstum der Region pro Jahr), productivity (Faktor auf alle Betriebe der Region). historical: baut sich auch ohne Spieler zwischen from und to (Spenden bringen Ansehen).",
+ "landmarks": [
+  {"id": "koelner_dom", "region": "koeln", "historical": {"from": 1842, "to": 1880}, "donation": 2000, "prestige_per_donation": 2},
+  {"id": "familiensitz", "cost": 15000, "weeks": 26, "once": true, "effects": {"prestige": 5}},
+  {"id": "krankenhaus", "cost": 40000, "weeks": 52, "effects": {"prestige": 10, "growth": 0.003}},
+  {"id": "volksschule", "cost": 20000, "weeks": 30, "effects": {"prestige": 6, "productivity": 1.03}}
+ ]
+}

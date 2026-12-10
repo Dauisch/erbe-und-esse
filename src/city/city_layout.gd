@@ -369,6 +369,14 @@ func generate(year: int, pop: int, p_rr: float, opts: Dictionary) -> void:
 			var q: Variant = place_free(e[1], e[2], e[3], e[4], e[5])
 			if q != null:
 				specials.append({"type": e[0], "x": q.x, "z": q.y, "ry": 0.0})
+	# Stiftungen und Familiensitz der Spielerfamilie
+	for lm in opts.get("landmarks", []):
+		var spec: Array = {"familiensitz": [18, 18, M.x - Rw - 20, M.y + Rw * 0.5], "krankenhaus": [24, 14, M.x - Rw * 0.4, M.y + Rw + 16], "volksschule": [14, 12, M.x + Rw * 0.5, M.y + Rw * 0.8]}.get(lm, [])
+		if spec.is_empty():
+			continue
+		var lq: Variant = place_free(spec[0], spec[1], spec[2], spec[3], 60)
+		if lq != null:
+			specials.append({"type": lm, "x": lq.x, "z": lq.y, "ry": 0.0})
 	# 4. Markt
 	specials.append({"type": "fountain", "x": M.x, "z": M.y, "ry": 0.0})
 	var qh: Variant = place_free(18, 18, M.x + 14, M.y + 14, 40) if late else place_free(16, 14, M.x + 13, M.y + 12, 40)

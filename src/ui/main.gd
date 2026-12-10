@@ -22,6 +22,7 @@ var _region_head: Label
 var _region_info: Label
 var _buildings: GridContainer
 var _build_list: GridContainer
+var _landmarks: GridContainer
 var _market: GridContainer
 var _family: VBoxContainer
 var _speed_buttons: Array[Button] = []
@@ -75,6 +76,8 @@ func _ready() -> void:
 	_buildings = _grid(mid, 7)
 	mid.add_child(_label(tr("UI_BUILD"), 20, RED))
 	_build_list = _grid(mid, 5)
+	mid.add_child(_label(tr("UI_LANDMARKS"), 20, RED))
+	_landmarks = _grid(mid, 4)
 	# rechts: Familie, Firmen, Markt
 	var right := _column(cols, tr("UI_NEWS"), 380)
 	_news = VBoxContainer.new()
@@ -177,6 +180,7 @@ func _refresh() -> void:
 	_check_dialog()
 	_refresh_regions()
 	_refresh_region()
+	_refresh_landmarks()
 	_refresh_family()
 	_refresh_market()
 
@@ -242,6 +246,8 @@ func _refresh_dynasty() -> void:
 				txt = tr("FAM_BIRTH") % [n["name"], n["parent"]]
 			"extinct":
 				txt = tr("FAM_EXTINCT") % [n["name"]]
+			"landmark":
+				txt = tr("FAM_LANDMARK") % [tr("LM_" + String(n["name"]).to_upper())]
 		var l := _label("%d: %s" % [int(n["year"]), txt], 14)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -367,6 +373,32 @@ func _refresh_region() -> void:
 			btn.text = tr("UI_TOO_EXPENSIVE") if sim.has_room(_selected, bid) else tr("UI_NO_ROOM")
 		btn.pressed.connect(_command.bind({"type": "build", "region": _selected, "building": bid}))
 		_build_list.add_child(btn)
+
+
+func _refresh_landmarks() -> void:
+	_clear(_landmarks)
+	var sim = Game.sim
+	for id in sim.data.landmarks:
+		var def: Dictionary = sim.data.landmarks[id]
+		if def.has("region") and def["region"] != _selected:
+			continue
+		var st: String = sim.landmark_state(id, _selected)
+		_landmarks.add_child(_label(tr("LM_" + id.to_upper()), 15, RED if st == "done" else INK))
+		var d := _label(tr("LMD_" + id.to_upper()), 13)
+		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		d.custom_minimum_size.x = 300
+		_landmarks.add_child(d)
+		var cost: float = float(def.get("donation", def.get("cost", 0)))
+		_landmarks.add_child(_label(_num(cost), 15))
+		if st == "done" and not def.has("historical"):
+			_landmarks.add_child(_label(tr("UI_DONE"), 15, GREEN))
+		elif st == "building" and not def.has("historical"):
+			_landmarks.add_child(_label(tr("UI_IN_PROGRESS"), 15))
+		else:
+			var b := _small_button(tr("UI_DONATE") if def.has("historical") else tr("UI_BUILD"))
+			b.disabled = not sim.can_landmark(id, _selected)
+			b.pressed.connect(_command.bind({"type": "landmark", "id": id, "region": _selected}))
+			_landmarks.add_child(b)
 
 
 func _refresh_family() -> void:

@@ -6,7 +6,7 @@ const CityLayout := preload("res://src/city/city_layout.gd")
 
 func _init() -> void:
 	var fails := []
-	for c in [[1836, 1000, {}], [1836, 3000, {"river": "small", "mine": true, "factories": 2}], [1836, 8000, {}], [1880, 9000, {"river": "small", "factories": 4, "mine": true}], [1880, 16000, {}]]:
+	for c in [[1836, 1000, {}], [1836, 3000, {"river": "small", "mine": true, "factories": 2}], [1836, 8000, {}], [1880, 9000, {"river": "small", "factories": 4, "mine": true, "landmarks": ["familiensitz", "krankenhaus", "volksschule"]}], [1880, 16000, {}]]:
 		var t0 := Time.get_ticks_msec()
 		var city = CityLayout.build(c[0], c[1], c[2] if not c[2].is_empty() else {"bridge_town": true, "cathedral": true})
 		var ms := Time.get_ticks_msec() - t0

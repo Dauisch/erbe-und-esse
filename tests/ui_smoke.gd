@@ -54,6 +54,16 @@ func _ready() -> void:
 	ui._command({"type": "event_choice", "id": "dom_1842", "choice": 0})
 	check(Game.sim.state.prestige > pr, "Spende bringt Ansehen")
 	check(Game.sim.state.pending.is_empty(), "Entscheidung erledigt")
+	# Stiftung bauen
+	Game.sim.state.treasury += 50000.0
+	ui._select("duisburg")
+	ui._command({"type": "landmark", "id": "volksschule", "region": "duisburg"})
+	check(Game.sim.landmark_state("volksschule", "duisburg") == "building", "Volksschule im Bau")
+	for i in 31:
+		Game.sim.tick()
+	check(Game.sim.landmark_state("volksschule", "duisburg") == "done", "Volksschule fertig")
+	check(float(Game.sim.state.regions["duisburg"].get("productivity", 1.0)) > 1.0, "Schule hebt Leistung")
+	ui._select("koeln")
 	ui._toggle_language_test()
 	await get_tree().process_frame
 	if fails.is_empty():

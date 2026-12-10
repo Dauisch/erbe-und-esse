@@ -168,3 +168,16 @@ FAM_SUCCESSION,%s (%d) wird neues Familienoberhaupt.,%s (%d) becomes the new hea
 FAM_MARRIAGE,%s heiratet %s.,%s marries %s.
 FAM_BIRTH,%s wird geboren (Kind von %s).,%s is born (child of %s).
 FAM_EXTINCT,Die Familie %s hat keinen Erben mehr.,The %s family has no heir left.
+LM_KOELNER_DOM,Kölner Dom,Cologne Cathedral
+LM_FAMILIENSITZ,Familiensitz (Villa),Family seat (villa)
+LM_KRANKENHAUS,Stiftungskrankenhaus,Charity hospital
+LM_VOLKSSCHULE,Volksschule,Elementary school
+LMD_FAMILIENSITZ,Eure Villa zeigt allen wer ihr seid. +5 Ansehen.,Your villa shows everyone who you are. +5 prestige.
+LMD_KRANKENHAUS,Weniger Menschen sterben. +10 Ansehen und mehr Wachstum in der Region.,Fewer people die. +10 prestige and more growth in the region.
+LMD_VOLKSSCHULE,Kinder lernen lesen und rechnen. +6 Ansehen und 3 % mehr Leistung aller Betriebe der Region.,Children learn to read and count. +6 prestige and 3% more output for all businesses in the region.
+LMD_KOELNER_DOM,Wird seit 1842 weitergebaut. Spenden bringen Ansehen.,Construction resumed in 1842. Donations bring prestige.
+UI_LANDMARKS,Wahrzeichen und Stiftungen,Landmarks and foundations
+UI_DONATE,Spenden,Donate
+UI_DONE,fertig,done
+UI_IN_PROGRESS,im Bau,under construction
+FAM_LANDMARK,%s ist fertig.,%s is complete.

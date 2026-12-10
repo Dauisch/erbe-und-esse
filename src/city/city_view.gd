@@ -42,6 +42,9 @@ const INFO := {
 	"store": ["Warenhaus", "Handel, ab 1880", "Vier Stockwerke voller Waren hinter großen Fenstern."],
 	"church": ["Alt St. Heribert", "Kirche", "Kirche der alten Abtei Deutz am Rheinufer."],
 	"fort": ["Festung Deutz", "Preußische Festung (ab 1816)", "Schützt den Brückenkopf. Darin liegt eine Kaserne."],
+	"familiensitz": ["Familiensitz", "Villa der Familie", "Der Sitz eurer Familie mit Park. Hier empfangt ihr Gäste und Geschäftspartner."],
+	"krankenhaus": ["Stiftungskrankenhaus", "Stiftung der Familie", "Ein Krankenhaus für alle, bezahlt von eurer Familie."],
+	"volksschule": ["Volksschule", "Stiftung der Familie", "Kinder lernen lesen, schreiben und rechnen."],
 	"engine_works": ["Gasmotorenfabrik Deutz", "Maschinenbau (ab 1872)", "Hier bauen Otto und Langen Gasmotoren. 1876 läuft der erste Viertaktmotor."],
 }
 
@@ -169,7 +172,7 @@ func build(p_layout) -> void:
 		pick.append({"pos": Vector3(h.x, 3, h.z), "r": maxf(h.L, h.D) * 0.6, "key": h.kind})
 	for sp in layout.specials:
 		special(sp)
-		pick.append({"pos": Vector3(sp.x, 4, sp.z), "r": 8.0 if sp.type in ["dom", "fort", "factory", "harbour", "engine_works", "station"] else 4.0, "key": sp.type})
+		pick.append({"pos": Vector3(sp.x, 4, sp.z), "r": 8.0 if sp.type in ["dom", "fort", "factory", "harbour", "engine_works", "station", "familiensitz", "krankenhaus"] else 4.0, "key": sp.type})
 	_commit()
 
 
@@ -477,6 +480,26 @@ func special(s: Dictionary) -> void:
 				bx(tr, 5, 3.6, 5, Color("8f877a"), e[0], 0, e[1], PI / 4)
 			bx(tr, 16, 6, 5, Color("b9a993"), 0, 0, -3)
 			roof(tr, 5.4, 2.4, 16.4, Color("4d5560"), 0, 6, -3, PI / 2)
+		"familiensitz":
+			bx(tr, 18, 0.04, 18, Color("6f8f48"), 0, -0.02, 0)
+			bx(tr, 11, 8, 8, Color("efe6d2"), 0, 0, -2)
+			roof(tr, 8.4, 3, 11.4, C.slate, 0, 8, -2, PI / 2)
+			cyl(tr, 3.4, 11, 3.4, Color("efe6d2"), 5, 0, -5)
+			cyl(tr, 4, 3, 4, C.copper, 5, 11, -5, "cone")
+			bx(tr, 3, 0.4, 2, C.stucco, 0, 0, -6.8)
+			for k in 4:
+				tree(s.x - 7 + k * 4.5, s.z + 6.5, 1.0)
+		"krankenhaus":
+			bx(tr, 22, 9, 10, Color("d8c6a6"), 0, 0, 0)
+			roof(tr, 10.4, 3, 22.4, C.slate, 0, 9, 0, PI / 2)
+			bx(tr, 6, 11, 11, Color("d8c6a6"), 0, 0, 0)
+			bx(tr, 2.4, 0.6, 0.1, Color("b03a2e"), 0, 9.5, -5.6)
+			bx(tr, 0.6, 2.4, 0.1, Color("b03a2e"), 0, 8.4, -5.6)
+		"volksschule":
+			bx(tr, 12, 7, 8, C.brick, 0, 0, 0)
+			roof(tr, 8.4, 3, 12.4, C.slate, 0, 7, 0, PI / 2)
+			bx(tr, 2, 4, 2, C.brick, 0, 9, 0)
+			cyl(tr, 2.6, 2.4, 2.6, C.slate, 0, 13, 0, "cone")
 		"engine_works":
 			bx(tr, 26, 7, 12, C.brick, 0, 0, -1)
 			for i in 5:

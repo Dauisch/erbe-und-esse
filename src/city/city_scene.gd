@@ -143,6 +143,11 @@ func city_opts() -> Dictionary:
 	o["mine"] = mines > 0
 	o["factories"] = clampi(ind / 25, 0, 4) if year >= 1880 else clampi(ind / 40, 0, 2)
 	o["rail"] = year >= 1880 or g.sim.state.techs.has("railway")
+	var lms := []
+	for l in g.sim.state.landmarks:
+		if l["done"] and l["region"] == region:
+			lms.append(l["id"])
+	o["landmarks"] = lms
 	return o
 
 

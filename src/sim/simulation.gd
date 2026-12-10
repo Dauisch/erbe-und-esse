@@ -85,6 +85,8 @@ func apply_command(cmd: Dictionary) -> bool:
 			return _cmd_loan(float(cmd["amount"]))
 		"repay":
 			return _cmd_repay(float(cmd["amount"]))
+		"landmark":
+			return _cmd_landmark(String(cmd["id"]), String(cmd["region"]))
 		"event_choice":
 			return _cmd_event_choice(String(cmd["id"]), int(cmd["choice"]))
 		"add_tech":
@@ -344,6 +346,59 @@ func family_buildings() -> Array:
 	return out
 
 
+# ---------------------------------------------------------------- Wahrzeichen
+
+## Stand eines Wahrzeichens in einer Region: "" (keins), "building", "done"
+func landmark_state(id: String, region_id: String) -> String:
+	var def: Dictionary = data.landmarks.get(id, {})
+	if def.has("historical"):
+		var h: Dictionary = def["historical"]
+		return "done" if state.year >= int(h["to"]) else ("building" if state.year >= int(h["from"]) else "")
+	for l in state.landmarks:
+		if l["id"] == id and (l["region"] == region_id or def.get("once", false)):
+			return "done" if l["done"] else "building"
+	return ""
+
+
+func can_landmark(id: String, region_id: String) -> bool:
+	var def: Dictionary = data.landmarks.get(id, {})
+	if def.is_empty():
+		return false
+	if def.has("historical"):
+		return def.get("region", "") == region_id and landmark_state(id, region_id) == "building" and state.treasury >= float(def["donation"])
+	return landmark_state(id, region_id) == "" and state.treasury >= float(def["cost"])
+
+
+func _cmd_landmark(id: String, region_id: String) -> bool:
+	if not can_landmark(id, region_id):
+		return false
+	var def: Dictionary = data.landmarks[id]
+	if def.has("historical"):
+		state.treasury -= float(def["donation"])
+		state.prestige += float(def["prestige_per_donation"])
+		return true
+	state.treasury -= float(def["cost"])
+	_order_materials(BUILD_MATERIALS, float(def["cost"]) / 1000.0)
+	state.landmarks.append({"id": id, "region": region_id, "weeks_left": int(def["weeks"]), "done": false})
+	return true
+
+
+func _build_landmarks() -> void:
+	for l in state.landmarks:
+		if l["done"]:
+			continue
+		l["weeks_left"] = int(l["weeks_left"]) - 1
+		if l["weeks_left"] > 0:
+			continue
+		l["done"] = true
+		var eff: Dictionary = data.landmarks[l["id"]].get("effects", {})
+		var r: Dictionary = state.regions[l["region"]]
+		state.prestige += float(eff.get("prestige", 0.0))
+		r["growth_bonus"] = float(r.get("growth_bonus", 0.0)) + float(eff.get("growth", 0.0))
+		r["productivity"] = float(r.get("productivity", 1.0)) * float(eff.get("productivity", 1.0))
+		state.family_news.append({"key": "landmark", "name": l["id"], "year": state.year})
+
+
 # ---------------------------------------------------------------- Ereignisse
 
 ## Produkt aller aktiven Faktoren einer Art (harvest, export, invest); good optional
@@ -446,6 +501,7 @@ func tick() -> void:
 			mult *= float(r.get("bonus", {}).get(b["type"], 1.0))
 			if def["category"] == "agriculture":
 				mult *= effect_factor("harvest")
+			mult *= float(r.get("productivity", 1.0))
 			plans.append({"region": rid, "b": b, "stage": stage, "mult": mult})
 			for g in stage["inputs"]:
 				pot_demand[g] += float(stage["inputs"][g]) * mult
@@ -569,6 +625,7 @@ func tick() -> void:
 		_invest()
 
 	_age_effects()
+	_build_landmarks()
 	state.week += 1
 	if state.week > state.WEEKS_PER_YEAR:
 		state.week = 1
@@ -783,7 +840,7 @@ func _update_region(rid: String, supply: Dictionary, demand: Dictionary) -> void
 	r["food_fill"] = tier1 / maxf(1, count)
 	var basic := minf(r["food_fill"], 0.5 + 0.5 * r["water_fill"])
 	var rate := GROWTH_GOOD if basic >= 0.9 else lerpf(GROWTH_WORST, GROWTH_GOOD, clampf((basic - 0.5) / 0.4, 0.0, 1.0))
-	rate += effect_sum("growth") / 52.0
+	rate += (effect_sum("growth") + float(r.get("growth_bonus", 0.0))) / 52.0
 	var before: float = r["pop"]
 	r["pop"] = maxf(100.0, r["pop"] * (1.0 + rate))
 	r["basic"] = basic

@@ -37,6 +37,8 @@ var news: Array = []
 ## Familie des Spielers (siehe dynasty.gd) und Familiennachrichten
 var family: Dictionary = {}
 var family_news: Array = []
+## Wahrzeichen und Stiftungen: [{id, region, weeks_left, done}]
+var landmarks: Array = []
 
 
 func setup_from_start(data, start: Dictionary, map: Dictionary) -> void:
@@ -104,7 +106,7 @@ func date_text() -> String:
 func to_dict() -> Dictionary:
 	return {
 		"version": 2,
-		"year": year, "week": week, "treasury": treasury, "debt": debt, "prestige": prestige, "events_done": events_done, "effects": effects, "pending": pending, "news": news, "family": family, "family_news": family_news, "techs": techs,
+		"year": year, "week": week, "treasury": treasury, "debt": debt, "prestige": prestige, "events_done": events_done, "effects": effects, "pending": pending, "news": news, "family": family, "family_news": family_news, "landmarks": landmarks, "techs": techs,
 		"companies": companies, "company_ids": company_ids, "private_capital": private_capital, "price_index": price_index, "construction": construction,
 		"regions": regions, "region_ids": region_ids,
 		"prices": prices, "supply": supply, "demand": demand,
@@ -123,6 +125,7 @@ func from_dict(d: Dictionary) -> void:
 	news = d.get("news", [])
 	family = d.get("family", {})
 	family_news = d.get("family_news", [])
+	landmarks = d.get("landmarks", [])
 	techs = d["techs"]
 	regions = d["regions"]
 	region_ids = d["region_ids"]
