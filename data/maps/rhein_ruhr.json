@@ -30,7 +30,7 @@
     "tailor": 1.2,
     "carpenter": 1.2
    },
-   "hub": 0.018
+   "hub": 0.027
   },
   {
    "id": "bonn",
@@ -112,7 +112,7 @@
     "carpenter": 1.2,
     "tailor": 1.1
    },
-   "hub": 0.015
+   "hub": 0.017
   },
   {
    "id": "elberfeld",
@@ -139,7 +139,8 @@
     "dyehouse": 1.4,
     "chemical_works": 1.3,
     "machine_works": 1.2
-   }
+   },
+   "hub": 0.016
   },
   {
    "id": "duisburg",
@@ -208,7 +209,7 @@
     "wine": 0
    },
    "deposits": {
-    "coal": 9
+    "coal": 6
    },
    "bonus": {
     "steelworks": 1.2
@@ -236,7 +237,8 @@
    },
    "bonus": {
     "steelworks": 1.35
-   }
+   },
+   "hub": 0.003
   },
   {
    "id": "soest",

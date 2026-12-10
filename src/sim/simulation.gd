@@ -29,6 +29,7 @@ const CAPITAL_CAP := 300000.0     # mehr legen kleine Besitzer nicht an
 const IMPORT_SHARE := 0.6         # Anteil einer Lücke, den Händler von außen decken
 const EXPORT_SHARE := 0.6         # Anteil eines Überschusses, der nach außen verkauft wird
 const RURAL_INFLOW := 0.015 / 52.0 # Landflucht: Zuzug vom Land pro Woche (Anteil der Stadtbevölkerung)
+const FARM_PULL_CUT := 0.6         # Hofarbeit zieht kaum Zuwanderer an
 const MOVE_RATE := 0.006 / 52.0   # Umzug aus Städten mit wenig Arbeit in Städte mit viel Arbeit
 const OTHERS_REINVEST := 0.3      # Anteil der Gewinne kleiner Besitzer, der neu investiert wird
 const MIN_ROI := 0.25             # KI baut nur, wenn sich der Bau in 4 Jahren bezahlt macht
@@ -586,8 +587,13 @@ func tick() -> void:
 	for rid in state.region_ids:
 		var r: Dictionary = state.regions[rid]
 		var needed := 0.0
+		var farm := 0.0
 		for b in r["buildings"]:
-			needed += float(_stage(b)["workers"]) * b["level"]
+			var w: float = float(_stage(b)["workers"]) * b["level"]
+			needed += w
+			if data.buildings[b["type"]]["category"] == "agriculture":
+				farm += w
+		r["farm_jobs"] = farm
 		var service_workers: float = r["pop"] * SERVICE_SHARE + total_pop * float(r.get("hub", 0.0))
 		var free_workers: float = maxf(0.0, r["pop"] * WORKFORCE_SHARE - service_workers * 0.5)
 		var labor := 1.0 if needed <= 0.0 else minf(1.0, free_workers / needed)
@@ -830,6 +836,9 @@ func _invest() -> void:
 						continue
 					if def.get("requires", "") == "river" and not r["river"]:
 						continue
+					# Hütten und Stahlwerke bauen Investoren nur bei Kohle oder Erz
+					if def.get("site_only", false) and not _has_preferred(rid, bid):
+						continue
 					if not _has_room(rid, bid) or not tech_ready(bid):
 						continue
 					var main: String = _main_output(bid)
@@ -876,7 +885,9 @@ func _migrate() -> void:
 		var emp: float = float(r.get("jobs", 0.0)) / maxf(1.0, r["pop"] * WORKFORCE_SHARE)
 		r["employment"] = emp
 		emp_avg += emp * r["pop"] / total
-		var w: float = sqrt(r["pop"]) * pow(emp, 3.0) * (1.0 if float(r.get("basic", 1.0)) >= 0.85 else 0.2)
+		# Zuwanderer vom Land suchen Arbeit in Gewerbe und Handel, nicht auf dem Hof
+		var pull: float = (float(r.get("jobs", 0.0)) - FARM_PULL_CUT * float(r.get("farm_jobs", 0.0))) / maxf(1.0, r["pop"] * WORKFORCE_SHARE)
+		var w: float = sqrt(r["pop"]) * pow(maxf(0.0, pull), 3.0) * (1.0 if float(r.get("basic", 1.0)) >= 0.85 else 0.2)
 		weights[rid] = w
 		wsum += w
 	if wsum <= 0.0:
@@ -885,8 +896,10 @@ func _migrate() -> void:
 	var moved := 0.0
 	for rid in state.region_ids:
 		var r: Dictionary = state.regions[rid]
-		if r["employment"] < emp_avg * 0.8:
-			var m: float = r["pop"] * MOVE_RATE
+		if r["employment"] < emp_avg * 0.95:
+			# je weniger Arbeit im Vergleich zum Durchschnitt, desto mehr ziehen weg
+			var gap: float = clampf((emp_avg - r["employment"]) / emp_avg / 0.2, 0.0, 1.5)
+			var m: float = r["pop"] * MOVE_RATE * gap
 			r["pop"] -= m
 			moved += m
 	for rid in state.region_ids:
@@ -896,13 +909,23 @@ func _migrate() -> void:
 		_order_materials(HOUSING_MATERIALS, add)
 
 
+## Liegt eine der bevorzugten Lagerstätten (Text oder Liste) in der Region?
+func _has_preferred(rid: String, bid: String) -> bool:
+	var pref = data.buildings[bid].get("prefers", [])
+	var list: Array = pref if pref is Array else [pref]
+	for d in list:
+		if float(state.regions[rid]["deposits"].get(d, 0)) > 0.0:
+			return true
+	return false
+
+
 ## Standortvorteil: Rohstoffnähe (prefers) und Ballung (gleiche Betriebe ziehen Fachkräfte und Zulieferer an).
 func _site_factor(rid: String, bid: String) -> float:
 	var r: Dictionary = state.regions[rid]
 	var def: Dictionary = data.buildings[bid]
 	var f := 1.0
 	if def.has("prefers"):
-		f *= 1.3 if float(r["deposits"].get(def["prefers"], 0)) > 0.0 else 0.6
+		f *= 1.3 if _has_preferred(rid, bid) else 0.6
 	var same := 0
 	for b in r["buildings"]:
 		if b["type"] == bid:

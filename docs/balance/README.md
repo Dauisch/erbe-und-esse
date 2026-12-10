@@ -5,6 +5,17 @@ Der Lauf spielt 1836 bis 1880 ohne Spieler und vergleicht mit den echten Einwohn
 
 ![Balance](balance_1836_1880.png)
 
+## Stand 11.12.2026, fünfter Lauf (Politik, Zuwanderung neu)
+
+Köln 92 %, Bonn 107 %, Düsseldorf 96 %, Elberfeld 86 %, Duisburg 95 %, Essen 101 %, Bochum 104 %, Dortmund 91 %, Münster 92 %. Alle Städte liegen zwischen 86 und 107 %.
+
+Neu:
+- **Zuwanderer suchen Gewerbe:** Arbeit auf Höfen zieht kaum Leute vom Land an (nur 40 % zählen). Darum wachsen Bonn und Münster nicht mehr zu stark.
+- **Abwanderung gleitend:** je weniger Arbeit im Vergleich zum Durchschnitt, desto mehr ziehen weg (vorher harte Grenze bei 80 %).
+- **Hütten und Stahlwerke** bauen Investoren nur noch bei Kohle oder Erz (vorher auch in Bonn und Münster).
+- **Handel und Verwaltung (hub):** Köln 2,7 %, Düsseldorf 1,7 %, Elberfeld-Barmen 1,6 % (Textilhandel, Verleger, Banken), Dortmund 0,3 % (Bahnknoten). Bochum Kohle 9 → 6.
+- **Gesetze** wirken auf Löhne, Einfuhr, Kredite, Investitionen und Wachstum.
+
 ## Stand 11.12.2026, vierter Lauf (Firmenkredite, Gründungen)
 
 Köln 93 %, Bonn 127 %, Düsseldorf 96 %, Elberfeld 71 %, Duisburg 110 %, Essen 81 %, Bochum 113 %, Dortmund 68 %, Münster 104 %.

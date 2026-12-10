@@ -298,7 +298,7 @@
      }
     }
    ],
-   "prefers": "coal"
+   "prefers": ["coal", "iron_ore"], "site_only": true
   },
   {
    "id": "smithy",
@@ -481,7 +481,7 @@
      }
     }
    ],
-   "prefers": "coal"
+   "prefers": ["coal", "iron_ore"], "site_only": true
   },
   {
    "id": "machine_works",
