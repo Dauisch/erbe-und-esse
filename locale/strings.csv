@@ -50,3 +50,7 @@ REGION_DORTMUND,Dortmund,Dortmund
 REGION_SOEST,Soest,Soest
 REGION_SIEGEN,Siegen,Siegen
 REGION_MUENSTER,Münster,Münster
+GOOD_STEEL,Stahl,Steel
+GOOD_MACHINES,Maschinen,Machinery
+GOOD_DYES,Farbstoffe,Dyes
+GOOD_DYED_CLOTH,Gefärbtes Tuch,Dyed cloth

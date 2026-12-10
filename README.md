@@ -3,7 +3,11 @@
 Wirtschafts- und Aufbausimulation für PC und iPad (Godot 4.6, GDScript).
 Konzept: siehe das Spielkonzept-Dokument im Claude-Projekt.
 
-## Stand: Phase 0
+## Stand
+
+Aktueller Projektstand, Entscheidungen und offene Punkte: [docs/STAND.md](docs/STAND.md).
+
+### Phase 0
 
 - Godot-Projekt mit festem Ordner-Aufbau
 - Alle Spielinhalte als Datendateien (`data/`), Texte auf Deutsch und Englisch (`locale/strings.csv`)
