@@ -28,7 +28,7 @@ h1{font:700 26px/1.05 "Old Standard TT",Georgia,serif;margin:0 0 6px;text-wrap:b
 button{font:600 15px "Source Sans 3",sans-serif;min-height:44px;min-width:44px;padding:0 14px;border-radius:5px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
 button[aria-pressed=true]{background:var(--red);color:#fff;border-color:var(--red)}
 button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
-input[type=range]{width:120px;accent-color:var(--red);height:44px}
+output{min-width:3.2em}input[type=range]{width:120px;accent-color:var(--red);height:44px}
 #info{right:14px;bottom:96px;width:300px;display:none}
 #info h2{font:700 20px/1.1 "Old Standard TT",Georgia,serif;margin:0 0 4px}
 #info .st{font-size:13px;color:var(--red);font-weight:600;margin-bottom:6px}
@@ -40,13 +40,14 @@ input[type=range]{width:120px;accent-color:var(--red);height:44px}
 </head>
 <body>
 <canvas id="c" aria-label="3D-Stadtansicht"></canvas>
-<div class="card" id="title"><h1>Probebild: Stadtansicht</h1><p>Eine Stadt am Rhein in 3D mit Pixel-Filter. Stark vereinfacht, keine fertigen Spielgrafiken.</p></div>
+<div class="card" id="title"><h1>Probebild: Stadtansicht</h1><p>Eine Stadt am Rhein in 3D mit Pixel-Filter. Die Stadt wird aus der Einwohnerzahl erzeugt; nichts überlappt, Felder weichen nach außen. <span id="stat"></span></p></div>
 <div class="card" id="hint">Ziehen zum Drehen und Kippen. Mausrad oder zwei Finger zum Zoomen. Gebäude antippen, das Sägewerk macht Geräusche.</div>
 <div class="card" id="info" role="status"><h2 id="iName"></h2><div class="st" id="iStage"></div><p id="iText"></p></div>
 <div class="card" id="err">Die 3D-Bibliothek konnte nicht geladen werden. Bitte die Seite neu laden.</div>
 <div class="card" id="bar">
  <div class="grp"><span class="lbl">Jahr</span><button id="y1836" aria-pressed="true">1836</button><button id="y1880" aria-pressed="false">1880</button></div>
  <div class="grp"><span class="lbl">Kamera</span><button data-p="84">Oben</button><button data-p="40">Schräg</button><button data-p="12">Seite</button><button id="rl" aria-label="Nach links drehen">⟲</button><button id="rr" aria-label="Nach rechts drehen">⟳</button></div>
+ <div class="grp"><label class="lbl" for="pop">Einwohner</label><input id="pop" type="range" min="1000" max="16000" step="500" value="3000"><output id="popOut" class="lbl" for="pop">3.000</output></div>
  <div class="grp"><span class="lbl">Details</span><button id="dLo" aria-pressed="false">Einfach</button><button id="dHi" aria-pressed="true">Detailreich</button></div>
  <div class="grp"><label class="lbl" for="px">Pixelgröße</label><input id="px" type="range" min="1" max="6" step="1" value="1"></div>
 </div>
@@ -54,14 +55,14 @@ input[type=range]{width:120px;accent-color:var(--red);height:44px}
 <script>
 {
 if(!window.THREE){document.getElementById('err').style.display='block';throw new Error('three missing')}
-const T=THREE,canvas=document.getElementById('c');
+const T=THREE,canvas=document.getElementById('c'),$=id=>document.getElementById(id);
 const R=new T.WebGLRenderer({canvas,antialias:false});
 R.setPixelRatio(1);R.shadowMap.enabled=true;R.shadowMap.type=T.PCFShadowMap;
-const S=new T.Scene();S.background=new T.Color(0x9fc3d6);S.fog=new T.Fog(0x9fc3d6,120,260);
-const cam=new T.PerspectiveCamera(40,1,1,600);
+const S=new T.Scene();S.background=new T.Color(0x9fc3d6);S.fog=new T.Fog(0x9fc3d6,220,460);
+const cam=new T.PerspectiveCamera(40,1,1,1000);
 S.add(new T.HemisphereLight(0xdfeeff,0x6b7a4a,0.75));
-const sun=new T.DirectionalLight(0xfff1d6,0.85);sun.position.set(40,70,30);sun.castShadow=true;
-sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-80,right:80,top:80,bottom:-80,near:1,far:200});S.add(sun);
+const sun=new T.DirectionalLight(0xfff1d6,0.85);sun.position.set(70,120,55);sun.castShadow=true;
+sun.shadow.mapSize.set(4096,4096);Object.assign(sun.shadow.camera,{left:-160,right:160,top:160,bottom:-160,near:1,far:360});S.add(sun);
 
 // ---------- Bausteine ----------
 let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646};
@@ -75,152 +76,199 @@ function box(p,w,h,d,c,x,y,z){const m=mesh(BOX,c,p);m.scale.set(w,h,d);m.positio
 function roof(p,w,h,l,c,x,y,z,ry){const m=mesh(ROOF,c,p);m.scale.set(w,h,l);m.position.set(x,y,z);m.rotation.y=ry||0;return m}
 function plane(p,w,d,c,x,y,z){const m=box(p,w,.05,d,c,x,y,z);m.castShadow=false;return m}
 function grp(p,x,z,ry,info){const g=new T.Group();g.position.set(x,0,z);g.rotation.y=ry||0;if(info)g.userData.info=info;p.add(g);return g}
-
-const common=new T.Group(),G={1836:new T.Group(),1880:new T.Group()};S.add(common,G[1836],G[1880]);
-const anim=[],smokes=[],detail=[];
-const dt=(m)=>{detail.push(m);return m};
+function dyn(p,x,z,info){const g=grp(p,x,z,0,info);g.userData.dyn=true;return g}
+let detail=[],anim=[],smokes=[];
+const dt=m=>{detail.push(m);return m};
 function dbox(p,w,h,d,c,x,y,z){return dt(box(p,w,h,d,c,x,y,z))}
 
-// ---------- Landschaft ----------
-plane(common,260,260,0x7d9a55,0,-.06,0);
-plane(common,260,13,0x3f6f8f,0,-.02,-31).receiveShadow=true;
-plane(common,260,2,0xcdbb8a,0,-.04,-23.8);
-// Felder
-const fieldC=[0xc9b25a,0x8fae5a,0xa88a4a,0xb8c068];
-for(const [x0,x1] of [[-80,-36],[36,80]])for(let z=-18;z<44;z+=3.4){const f=grp(common,(x0+x1)/2,z+1.6,0,{n:'Feld',s:'Fruchtbarkeit 8 von 10',t:'Lössboden am Rhein. Hier wachsen Weizen und Zuckerrüben besonders gut.'});plane(f,x1-x0,3.1,fieldC[Math.floor(rnd()*4)],0,0,0)}
-// Bäume
-function tree(p,x,z,s){const g=grp(p,x,z);box(g,.4,1.4*s,.4,0x5a4030,0,0,0);const c=mesh(ICO,rnd()<.5?0x4f7a3a:0x3f6a34,g);c.scale.setScalar(1.3*s);c.position.y=2.2*s}
-for(let i=0;i<90;i++){const x=(rnd()*2-1)*100,z=-20+rnd()*90;if(Math.abs(x)<34&&z<24)continue;if(Math.abs(x)>34&&z<44&&z>-18)continue;tree(common,x,z,.8+rnd()*.6)}
-for(let i=0;i<14;i++)tree(common,-34+rnd()*4,-18+rnd()*40,.8+rnd()*.5);
-// Straßen
-plane(common,64,3,0x9b8f7a,-4,-.01,0);plane(common,3,44,0x9b8f7a,-10,-.01,0);plane(common,3,22,0x9b8f7a,6,-.01,-11);
-// Hof
-{const f=grp(common,-46,22,0,{n:'Bauernhof',s:'Gehöft',t:'So klein kann ein Spiel beginnen: ein Hof, eine Familie, ein paar Felder.'});box(f,6,3,4,0xe8dcc0,0,0,0);roof(f,4.6,2.4,6.6,0x8b3a2a,0,3,0,Math.PI/2);box(f,5,3.6,5,0x7a5a3a,0,0,7);roof(f,5.6,2.6,5.6,0x5c4430,0,3.6,7)}
-// Boot
-{const b=grp(common,0,-29);box(b,4.4,.8,1.5,0x6b4a2e,0,0,0);box(b,.2,4,.2,0x4a3524,0,.8,0);const sail=mesh(ROOF,0xf3ecd8,b);sail.scale.set(2.6,3.2,.08);sail.position.set(.9,1.2,0);sail.rotation.y=Math.PI/2;
-anim.push(t=>{b.position.x=((t*3)%220)-110})}
+// ---------- Belegungsraster: nichts darf sich überlappen ----------
+const W=180,CS=1,N=2*W;
+function Grid(){const a=new Uint8Array(N*N);
+ const r=(x0,z0,x1,z1)=>[Math.floor((x0+W)/CS+.3),Math.floor((z0+W)/CS+.3),Math.ceil((x1+W)/CS-.3)-1,Math.ceil((z1+W)/CS-.3)-1];
+ return{free(x0,z0,x1,z1){if(x0<-W||z0<-W||x1>W||z1>W)return false;const [a0,b0,a1,b1]=r(x0,z0,x1,z1);for(let j=b0;j<=b1;j++)for(let i=a0;i<=a1;i++)if(a[j*N+i])return false;return true},
+  take(x0,z0,x1,z1){const [a0,b0,a1,b1]=r(Math.max(-W,x0),Math.max(-W,z0),Math.min(W,x1),Math.min(W,z1));for(let j=b0;j<=b1;j++)for(let i=a0;i<=a1;i++)a[j*N+i]=1}}}
+const rect=(cx,cz,w,d)=>[cx-w/2,cz-d/2,cx+w/2,cz+d/2];
+function placeFree(grid,w,d,cx,cz,maxR){for(let r=0;r<=maxR;r+=2)for(let k=-r;k<=r;k+=2)for(const [dx,dz] of [[k,-r],[k,r],[-r,k],[r,k]]){const q=rect(cx+dx,cz+dz,w,d);if(grid.free(...q)){grid.take(...q);return [cx+dx,cz+dz]}}return null}
 
-// ---------- Häuser ----------
-const lots=[];
-for(const side of [-1,1]){let x=-34;while(x<26){const L=3.6+rnd()*2,D=4+rnd(),H=2.6+rnd()*1.4;const cx=x+L/2;if(!(cx>-13&&cx<-7)&&!(side<0&&cx>3&&cx<9))lots.push({x:cx,z:side*(1.7+D/2),L,D,H,ry:side<0?Math.PI:0,yard:side});x+=L+.5}}
-for(const side of [-1,1]){let z=4;while(z<21){const L=3.6+rnd()*1.6,D=4+rnd(),H=2.6+rnd()*1.2;lots.push({x:-10+side*(1.7+D/2),z:z+L/2,L,D,H,ry:side<0?Math.PI/2:-Math.PI/2,yard:0});z+=L+.5}}
-function house(p,o,kind){
- const brick=kind==='brick',H=o.H+(brick?1.6:0);
- const g=grp(p,o.x,o.z,o.ry,brick?{n:'Backsteinhaus',s:'Wohnhaus, Stufe 2',t:'Drei Stockwerke statt zwei. Mehr Platz für Arbeiterfamilien, aber enger und weniger Licht.'}:{n:'Fachwerkhaus',s:'Wohnhaus, Stufe 1',t:'Holzgerüst mit Lehm. Billig und schnell gebaut, brennt aber leicht.'});
- box(g,o.L,H,o.D,brick?0xa5482f:0xe8dcc0,0,0,0);
- roof(g,o.D+.5,1.6+o.D*.18,o.L+.3,rnd()<.6?0x8b3a2a:0x4d5560,0,H,0,Math.PI/2);
+// ---------- Gebäude ----------
+const KIND={timber:{cap:25,n:'Fachwerkhaus',s:'Wohnhaus, Stufe 1',t:'Holzgerüst mit Lehm. Billig und schnell gebaut, brennt aber leicht.'},
+ brick:{cap:45,n:'Backsteinhaus',s:'Wohnhaus, Stufe 2',t:'Drei Stockwerke. Mehr Platz für Arbeiterfamilien.'},
+ tenement:{cap:110,n:'Mietskaserne',s:'Wohnhaus, Stufe 3',t:'Vier Stockwerke mit Hinterhof. Sehr viele Menschen auf engem Raum, wenig Licht.'}};
+function house(p,o){
+ const k=o.kind,brick=k!=='timber',H=o.H+(k==='tenement'?3.2:brick?1.6:0),floors=k==='tenement'?4:brick?3:2;
+ const g=grp(p,o.x,o.z,o.ry,KIND[k]);
+ box(g,o.L,H,o.D,brick?(k==='tenement'?0x9a5a42:0xa5482f):0xe8dcc0,0,0,0);
+ roof(g,o.D+.5,1.4+o.D*.16,o.L+.3,o.roofC,0,H,0,Math.PI/2);
  const f=-o.D/2-.04;
  if(!brick){for(const bx of [-o.L/2+.1,0,o.L/2-.1])box(g,.18,H,.06,0x4a3524,bx,0,f);box(g,o.L,.16,.06,0x4a3524,0,H*.5,f);box(g,.16,H*.5,.06,0x4a3524,-o.L/4,0,f)}
- else for(let fl=0;fl<3;fl++)for(const wx of [-o.L/4,o.L/4])box(g,.6,.7,.06,0x2d2a2a,wx,.6+fl*H/3.1,f);
  box(g,.8,1.3,.06,0x3a2a1c,o.L*.3,0,f);
- // Details: Fenster, Läden, Schornstein, Traufe, Hintertür
- const floors=brick?3:2;
- for(let fl=0;fl<floors;fl++){const wy=.55+fl*H/floors+(fl?0:.3);for(const wx of (brick?[]:[-o.L*.3,0]))if(!(fl===0&&wx>0)){dbox(g,.62,.62,.05,0xf2ead6,wx,wy,f-.02);dbox(g,.46,.46,.06,0x3d4a5c,wx,wy+.08,f-.03);dbox(g,.16,.62,.05,0x4f6b45,wx-.42,wy,f-.02);dbox(g,.16,.62,.05,0x4f6b45,wx+.42,wy,f-.02)}
+ for(let fl=0;fl<floors;fl++){const wy=.55+fl*H/floors+(fl?0:.3);
+  for(const wx of (brick?[-o.L/4,o.L/4]:[-o.L*.3,0]))if(!(fl===0&&wx>0)){dbox(g,.62,.62,.05,brick?0xe6d8c0:0xf2ead6,wx,wy,f-.02);dbox(g,.46,.46,.06,0x3d4a5c,wx,wy+.08,f-.03);if(!brick){dbox(g,.16,.62,.05,0x4f6b45,wx-.42,wy,f-.02);dbox(g,.16,.62,.05,0x4f6b45,wx+.42,wy,f-.02)}}
   for(const wx of [-o.L/4,o.L/4])dbox(g,.5,.55,.05,0x3d4a5c,wx,wy,o.D/2+.04)}
- if(brick)for(let fl=0;fl<3;fl++)for(const wx of [-o.L/4,o.L/4])dbox(g,.72,.12,.08,0xe6d8c0,wx,.52+fl*H/3.1,f-.02);
  dbox(g,.55,1.7,.55,brick?0x8a3a25:0x8a6a55,o.L*.28,H+.4,o.D*.12);dbox(g,.7,.15,.7,0x3a3a3a,o.L*.28,H+2.1,o.D*.12);
  dbox(g,o.L+.4,.12,.25,0x4a3524,0,H-.06,f-.1);
- dbox(g,1.1,.12,.7,0x8a8478,o.L*.3,0,f-.4);
- if(o.yard!==undefined){const y=grp(g,0,o.D/2+3,0);plane(y,o.L-.4,5,0x6f8f45,0,0,0);for(let r=-1.6;r<2;r+=.8)plane(y,o.L-1,.35,0x4f6a30,0,.03,r);
-  for(let q=-o.L/2+.2;q<o.L/2;q+=.7){dbox(y,.08,.6,.08,0x7a5a3a,q,0,2.5)}dbox(y,o.L-.4,.06,.06,0x7a5a3a,0,.45,2.5);
-  if(rnd()<.5){const tr=dt(mesh(ICO,0x5d8a3e,y));tr.scale.setScalar(.8);tr.position.set(o.L*.25,1.4,1.2);dbox(y,.18,.9,.18,0x5a4030,o.L*.25,0,1.2)}
-  if(rnd()<.4)dbox(y,.9,.7,.7,0x8a6a44,-o.L*.25,0,1.6)}
+ const y=grp(g,0,o.D/2+2,0);plane(y,o.L-.4,3.6,k==='tenement'?0x8f846f:0x6f8f45,0,0,0);
+ if(k!=='tenement'){for(let r=-1.2;r<1.4;r+=.8)plane(y,o.L-1,.35,0x4f6a30,0,.03,r);
+  for(let q=-o.L/2+.2;q<o.L/2;q+=.7)dbox(y,.08,.6,.08,0x7a5a3a,q,0,1.7);dbox(y,o.L-.4,.06,.06,0x7a5a3a,0,.45,1.7);
+  if(rnd()<.45){const tr=dt(mesh(ICO,0x5d8a3e,y));tr.scale.setScalar(.75);tr.position.set(o.L*.25,1.35,.9);dbox(y,.18,.9,.18,0x5a4030,o.L*.25,0,.9)}}
 }
-for(const o of lots)house(G[1836],o,'timber');
-for(const o of lots)house(G[1880],o,rnd()<.55?'brick':'timber');
-// Mietskasernen 1880
-for(const z of [15,-14])for(let x=-30;x<0;x+=6.4){if(x>-14&&x<-6)continue;house(G[1880],{x:x+3,z,L:6,D:7,H:4.4,ry:z<0?0:Math.PI},'brick')}
-
-// ---------- Dom ----------
-function dom(p,y){
- const done=y===1880,c=done?0x5f5a54:0x9a9182;
+function dom(p,year){
+ const done=year>=1880,c=done?0x5f5a54:0x9a9182;
  const g=grp(p,22,-12,0,done?{n:'Dom',s:'Wahrzeichen, fertig 1880',t:'Nach Jahrzehnten Bauzeit fertig. Gibt der Stadt viel Prestige und zieht später Besucher an.'}:{n:'Dom (Baustelle)',s:'Wahrzeichen, unvollendet',t:'Seit dem Mittelalter halb fertig, mit dem alten Holzkran auf dem Südturm. Weiterbau ab 1842 ist ein großes Projekt für deine Stadt.'});
  box(g,12,done?11:6,8,c,0,0,0);roof(g,8.4,done?5:2.5,12.2,0x3f4650,0,done?11:6,0,Math.PI/2);
  box(g,6,12,9,c,9,0,0);roof(g,9.4,5,6.2,0x3f4650,9,12,0,Math.PI/2);
  for(const tz of [-3,3]){const h=done?32:(tz>0?15:6);box(g,4,h,4,c,-8,0,tz);
-  if(done){const sp=mesh(CONE,c,g);sp.scale.set(5,12,5);sp.rotation.y=Math.PI/4;sp.position.set(-8,h+6,tz)}}
+  if(done){const sp=mesh(CONE,c,g);sp.scale.set(5,12,5);sp.rotation.y=Math.PI/4;sp.position.set(-8,h+6,tz);for(const [cx,cz] of [[-1.8,-1.8],[1.8,-1.8],[-1.8,1.8],[1.8,1.8]]){const pn=dt(mesh(CONE,c,g));pn.scale.set(.8,3,.8);pn.position.set(-8+cx,h+1.5,tz+cz)}}
+  for(let y=3;y<h-1;y+=4.5)dbox(g,4.3,.3,4.3,c,-8,y,tz);for(let y=4;y<h-3;y+=4.5){dbox(g,.08,2.2,.8,0x2f3d55,-10.05,y,tz);dbox(g,.8,2.2,.08,0x2f3d55,-8,y,tz+(tz>0?2.05:-2.05))}}
  for(let i=0;i<5;i++)for(const sz of [4.3,-4.3]){box(g,.6,done?13:8,.6,c,-4+i*2.6,0,sz);const pn=dt(mesh(CONE,c,g));pn.scale.set(.7,2,.7);pn.position.set(-4+i*2.6,(done?13:8)+1,sz)}
- for(let i=0;i<4;i++)for(const sz of [4.05,-4.05]){dbox(g,1.1,done?6:3,.08,0x2f3d55,-2.7+i*2.6,2,sz)}
+ for(let i=0;i<4;i++)for(const sz of [4.05,-4.05])dbox(g,1.1,done?6:3,.08,0x2f3d55,-2.7+i*2.6,2,sz);
  for(let i=0;i<3;i++)for(const sz of [4.55,-4.55])dbox(g,1,7,.08,0x2f3d55,7.5+i*1.6,3,sz);
  {const rose=dt(mesh(CYL,0x2f3d55,g));rose.scale.set(2.4,.1,2.4);rose.rotation.z=Math.PI/2;rose.position.set(-10.06,done?14:9,0)}
  dbox(g,.2,3.6,1.8,0x2b2118,-10.1,0,0);
- for(const tz of [-3,3]){const h=done?32:(tz>0?15:6);for(let y=3;y<h-1;y+=4.5)dbox(g,4.3,.3,4.3,c,-8,y,tz);for(let y=4;y<h-3;y+=4.5){dbox(g,.08,2.2,.8,0x2f3d55,-10.05,y,tz);dbox(g,.8,2.2,.08,0x2f3d55,-8,y,tz+(tz>0?2.05:-2.05))}
-  if(done)for(const [cx,cz] of [[-1.8,-1.8],[1.8,-1.8],[-1.8,1.8],[1.8,1.8]]){const pn=dt(mesh(CONE,c,g));pn.scale.set(.8,3,.8);pn.position.set(-8+cx,h+1.5,tz+cz)}}
- if(!done){const k=grp(g,-8,3,0,{n:'Holzkran',s:'Baukran, Stufe 1',t:'Ein Tretradkran aus Holz. Wenig Leistung, braucht nur Holz und Arbeiter.'});
+ if(!done){const k=dyn(g,-8,3,{n:'Holzkran',s:'Baukran, Stufe 1',t:'Ein Tretradkran aus Holz. Wenig Leistung, braucht nur Holz und Arbeiter.'});
   box(k,.4,3.2,.4,0x6b4a2e,0,15,0);const j=box(k,5,.35,.35,0x6b4a2e,1.8,17.6,0);j.rotation.z=.35;box(k,.06,3,.06,0x2b2118,4,15.4,0);
   const w=mesh(CYL,0x7a5a3a,k);w.scale.set(2.2,.5,2.2);w.rotation.x=Math.PI/2;w.position.set(-1.2,16.2,0)}
 }
-dom(G[1836],1836);dom(G[1880],1880);
-
-// ---------- Sägewerk ----------
-function wheel(p,x,y,z){const w=new T.Group();w.position.set(x,y,z);p.add(w);const r=mesh(CYL,0x6b4a2e,w);r.scale.set(3.4,.6,3.4);r.rotation.x=Math.PI/2;
- for(let i=0;i<8;i++){const s=box(w,.3,3.8,.7,0x4a3524,0,-1.9,0);s.position.set(0,0,0);s.rotation.z=i*Math.PI/8}anim.push((t,dt)=>{w.rotation.z-=dt*.8})}
+function smoke(p,x,y,z){const sg=dyn(p,0,0);for(let i=0;i<7;i++){const s=mesh(BOX,0xd8d4cc,sg,.75);s.castShadow=false;s.userData={x,y,z,o:i/7};smokes.push(s)}}
+function wheel(p,x,y,z){const w=dyn(p,0,0);w.position.set(x,y,z);const r=mesh(CYL,0x6b4a2e,w);r.scale.set(3.4,.6,3.4);r.rotation.x=Math.PI/2;
+ for(let i=0;i<8;i++){const s=box(w,.3,3.8,.7,0x4a3524,0,0,0);s.position.set(0,0,0);s.rotation.z=i*Math.PI/8}anim.push((t,d)=>{w.rotation.z-=d*.8})}
 function logs(p,x,z){for(let i=0;i<5;i++){const l=mesh(CYL,0x8a6a44,p);l.scale.set(.6,4,.6);l.rotation.z=Math.PI/2;l.position.set(x,.3+(i>2?.5:0),z+(i%3)*.6)}}
-const sawInfo1={n:'Sägewerk',s:'Holzbetrieb, Stufe 1: Wasserkraft',t:'Das Wasserrad treibt die Säge an. Tipp es an, dann hörst du es.',saw:1};
-const sawInfo2={n:'Dampfsägewerk',s:'Holzbetrieb, Stufe 3: Dampf',t:'Eine Dampfmaschine treibt mehrere Sägen. Viel mehr Bretter, braucht aber Kohle.',saw:1};
-{const g=grp(G[1836],-2,-19,0,sawInfo1);box(g,7,3,4.4,0x7a5a3a,0,0,0);roof(g,5,2,7.4,0x5c4430,0,3,0,Math.PI/2);wheel(g,0,1.4,-3.2);logs(g,5.5,1)}
-{const g=grp(G[1880],-2,-18,0,sawInfo2);box(g,10,4.6,5.4,0xa5482f,0,0,0);roof(g,6,2.4,10.4,0x4d5560,0,4.6,0,Math.PI/2);box(g,1,11,1,0x8a3a25,4,0,1.4);smoke(g,4,11,1.4);logs(g,7,1);logs(g,-7.5,1)}
+function tree(p,x,z,s){box(p,.4,1.4*s,.4,0x5a4030,x,0,z);const c=mesh(ICO,rnd()<.5?0x4f7a3a:0x3f6a34,p);c.scale.setScalar(1.3*s);c.position.set(x,2.2*s,z)}
+const fieldC=[0xc9b25a,0x8fae5a,0xa88a4a,0xb8c068,0xd2c070];
 
-// ---------- Rauch ----------
-function smoke(p,x,y,z){for(let i=0;i<7;i++){const s=mesh(BOX,0xd8d4cc,p,.75);s.castShadow=false;s.userData={x,y,z,o:i/7};smokes.push(s)}}
-anim.push(t=>{for(const s of smokes){const u=(t*.25+s.userData.o)%1;s.position.set(s.userData.x+u*3,s.userData.y+u*7,s.userData.z+u*.8);s.scale.setScalar(.6+u*2.2)}});
+// ---------- Stadt aus Einwohnerzahl erzeugen ----------
+function buildTown(year,pop){let Rr=12+Math.sqrt(pop)*.3,res;
+ for(let i=0;i<7;i++){res=tryTown(year,pop,Rr);if(res.housed>=pop*.98)break;Rr*=1.2}
+ return res}
+function tryTown(year,pop,Rr){
+ const late=year>=1880,g=new T.Group(),grid=Grid(),CX=0,CZ=6;seed=year*31+pop;detail=[];anim=[];smokes=[];
+ const seg=(x0,z0,x1,z1)=>{grid.take(x0,z0,x1,z1);plane(g,x1-x0,z1-z0,0x9b8f7a,(x0+x1)/2,-.01,(z0+z1)/2)};
+ // Straßen werden nur über freies Land gelegt und an Hindernissen (Dom, Fluss) unterbrochen
+ const road=(x0,z0,x1,z1)=>{const vert=(z1-z0)>(x1-x0),a=vert?z0:x0,b=vert?z1:x1;let st=null;
+  for(let u=a;u<b;u+=2){const e=Math.min(u+2,b),ok=vert?grid.free(x0,u,x1,e):grid.free(u,z0,e,z1);
+   if(ok&&st===null)st=u;if((!ok||e>=b)&&st!==null){const end=ok?e:u;if(end-st>=2){vert?seg(x0,st,x1,end):seg(st,z0,end,z1)}st=null}}};
+ // 1. Fluss, Ufer, Wahrzeichen und Hafen-Betriebe stehen fest
+ grid.take(-W,-W,W,-23);dom(g,year);grid.take(10,-18,36,-6);
+ if(!late){const s=grp(g,-2,-19,0,{n:'Sägewerk',s:'Holzbetrieb, Stufe 1: Wasserkraft',t:'Das Wasserrad treibt die Säge an. Tipp es an, dann hörst du es.',saw:1});box(s,7,3,4.4,0x7a5a3a,0,0,0);roof(s,5,2,7.4,0x5c4430,0,3,0,Math.PI/2);wheel(s,0,1.4,-3.2);logs(s,5.5,1);grid.take(-6,-23,8,-16)}
+ else{const s=grp(g,-2,-18,0,{n:'Dampfsägewerk',s:'Holzbetrieb, Stufe 3: Dampf',t:'Eine Dampfmaschine treibt mehrere Sägen. Viel mehr Bretter, braucht aber Kohle.',saw:1});box(s,10,4.6,5.4,0xa5482f,0,0,0);roof(s,6,2.4,10.4,0x4d5560,0,4.6,0,Math.PI/2);box(s,1,11,1,0x8a3a25,4,0,1.4);smoke(s,4,11,1.4);logs(s,7,1);logs(s,-7.5,1);grid.take(-11,-22,11,-14)}
+ // 2. Straßen wachsen mit der Stadt
+ road(-W,CZ-1.5,W,CZ+1.5);road(4.5,-14,7.5,CZ-1.5);
+ const xs=[];for(let x=-22*Math.floor(Rr/22);x<=Rr;x+=22)xs.push(x);
+ for(const x of xs)road(x-1.5,-21,x+1.5,CZ+Rr);
+ for(let k=1;k*24<Rr;k++){road(-Rr,CZ+k*24-1.5,Rr,CZ+k*24+1.5);if(CZ-k*24>-20)road(-Rr,CZ-k*24-1.5,Rr,CZ-k*24+1.5)}
+ // 3. Bahn, Bahnhof und Industrie vor den Häusern, damit nichts übereinander liegt
+ if(late){const rz=CZ+Rr+12;grid.take(-W,rz-2,W,rz+2);plane(g,2*W,3,0x8a8478,0,0,rz);for(const d of [-.6,.6])box(g,2*W,.15,.15,0x3a3a3a,0,.05,rz+d);
+  const tr=dyn(g,0,rz,{n:'Güterzug',s:'Transport',t:'Bringt Kohle aus dem Ruhrgebiet und nimmt Bretter und Stahl mit.'});
+  box(tr,4,1.6,1.8,0x1f1f1f,0,.3,0);const bo=mesh(CYL,0x2a2a2a,tr);bo.scale.set(1.4,3,1.4);bo.rotation.z=Math.PI/2;bo.position.set(-2.4,1.3,0);box(tr,.5,1.2,.5,0x1f1f1f,-3.2,1.9,0);smoke(tr,-3.2,3.1,0);
+  for(let i=1;i<4;i++)box(tr,3.6,1.6,1.8,i%2?0x5a4030:0x6b4a2e,i*4.2,.3,0);anim.push(t=>{tr.position.x=110-((t*8)%240)});
+  let q=placeFree(grid,14,7,-10,rz-6,20);if(q){const st=grp(g,q[0],q[1],0,{n:'Bahnhof',s:'Infrastruktur',t:'Die Eisenbahn senkt Transportkosten stark und verbindet die Stadt mit dem Ruhrgebiet.'});box(st,12,4,5,0xb5653f,0,0,0);roof(st,5.6,2,12.4,0x4d5560,0,4,0,Math.PI/2)}
+  q=placeFree(grid,18,16,Rr+16,rz-14,40);if(q){const fb=grp(g,q[0],q[1],0,{n:'Maschinenfabrik',s:'Industrie, Stufe 3',t:'Baut Dampfmaschinen aus Stahl und Kohle. Braucht Facharbeiter und Ingenieure.'});
+   for(let i=0;i<3;i++){box(fb,5,5,14,0xa5482f,-5.2+i*5.2,0,0);roof(fb,5.4,2.2,14.2,0x4d5560,-5.2+i*5.2,5,0)}for(const cx of [-7,7]){box(fb,1.2,14,1.2,0x8a3a25,cx,0,-6.5);smoke(fb,cx,14,-6.5)}}
+  q=placeFree(grid,16,12,Rr+18,CZ-12,40);if(q){const ze=grp(g,q[0],q[1],0,{n:'Zeche',s:'Bergbau, Stufe 3: Dampfpumpe',t:'Fördert Kohle. Der Förderturm hebt die Kohle aus großer Tiefe.'});
+   for(const dx of [-1.6,1.6]){const l=box(ze,.4,13,.4,0x4f565e,dx-4,0,0);l.rotation.z=dx>0?-.12:.12}const fw=dyn(ze,-4,0);const fwm=mesh(CYL,0x2d2f33,fw);fwm.scale.set(3,.4,3);fwm.rotation.x=Math.PI/2;fwm.position.y=12.6;anim.push((t,d)=>{fw.rotation.y+=d*1.5});
+   box(ze,8,4,6,0xa5482f,3,0,1);roof(ze,6.4,2,8.4,0x4d5560,3,4,1,Math.PI/2)}
+  q=placeFree(grid,12,10,-Rr*.6,CZ+Rr*.55,30);if(q){const k=grp(g,q[0],q[1],0,{n:'Stahlgitterkran',s:'Baukran, Stufe 4',t:'Genietetes Stahlgerüst. Dreimal so viel Bauleistung wie der Holzkran, braucht aber Stahl und Ingenieure.'});
+   for(const [a,b] of [[-.6,-.6],[.6,-.6],[-.6,.6],[.6,.6]])box(k,.18,16,.18,0x5a6470,a-3,0,b);
+   for(let y=1;y<16;y+=2){const d=box(k,1.5,.12,.12,0x5a6470,-3,y,-.6);d.rotation.z=.8;const e=box(k,.12,.12,1.5,0x5a6470,-2.4,y+1,0);e.rotation.x=.8}
+   const jib=dyn(k,-3,0);jib.position.y=16;box(jib,12,.5,.8,0x5a6470,4,0,0);box(jib,1.6,1.4,1.2,0x3a3a3a,-2.4,-1.4,0);box(jib,.06,7,.06,0x2b2118,8,-7,0);anim.push(t=>{jib.rotation.y=Math.sin(t*.3)*1.2});
+   box(k,6,3,5,0xa5482f,2.5,0,1);for(const sx of [-.5,5.5])box(k,.15,6,.15,0x8a6a44,sx,0,-1.6)}}
+ // 4. Marktplatz mit Brunnen
+ {const q=placeFree(grid,8,8,9,CZ+6,10);if(q){const sq=grp(g,q[0],q[1],0,{n:'Brunnen',s:'Wasser, Stufe 1',t:'Der Marktbrunnen versorgt die Nachbarschaft. Später ersetzt ein Wasserwerk mit Leitungen die Brunnen.'});plane(sq,8,8,0x8f846f,0,0,0);const wl=dt(mesh(CYL,0x9a9182,sq));wl.scale.set(2.2,.8,2.2);wl.position.y=.4;const wt=dt(mesh(CYL,0x3f6f8f,sq));wt.scale.set(1.8,.1,1.8);wt.position.y=.82;dbox(sq,.3,1.8,.3,0x9a9182,0,.8,0)}}
+ // 5. Häuser entlang der Straßen, von innen nach außen, bis alle Einwohner wohnen
+ const lots=[];const roadsList=[];
+ for(const x of xs)roadsList.push({v:1,c:x,a:-21,b:CZ+Rr});
+ roadsList.push({v:0,c:CZ,a:-Rr-6,b:Rr+6});roadsList.push({v:1,c:6,a:-17,b:CZ});
+ for(let k=1;k*24<Rr;k++){roadsList.push({v:0,c:CZ+k*24,a:-Rr,b:Rr});if(CZ-k*24>-20)roadsList.push({v:0,c:CZ-k*24,a:-Rr,b:Rr})}
+ for(const rd of roadsList)for(const side of [-1,1]){let u=rd.a;while(u<rd.b){const L=3.6+rnd()*1.8,D=4+rnd(),H=2.6+rnd()*1.2,m=u+L/2;
+   const o={L,D,H,roofC:rnd()<.6?0x8b3a2a:0x4d5560};
+   o.fit=()=>{const L=o.L,D=o.D,dep=D+4,off=2.7+D/2;
+    if(!rd.v){o.x=m;o.z=rd.c+side*off;o.ry=side>0?0:Math.PI;o.r=side>0?[m-L/2,rd.c+2.6,m+L/2,rd.c+2.6+dep]:[m-L/2,rd.c-2.6-dep,m+L/2,rd.c-2.6]}
+    else{o.z=m;o.x=rd.c+side*off;o.ry=side>0?Math.PI/2:-Math.PI/2;o.r=side>0?[rd.c+2.6,m-L/2,rd.c+2.6+dep,m+L/2]:[rd.c-2.6-dep,m-L/2,rd.c-2.6,m+L/2]}};o.fit();
+   o.d=Math.hypot(o.x-CX,o.z-CZ)+rnd()*3;lots.push(o);u+=L+.4}}
+ lots.sort((a,b)=>a.d-b.d);
+ let housed=0,count=0,maxD=12;
+ for(const o of lots){if(housed>=pop)break;
+  o.kind=late?(o.d<Rr*.6?'tenement':rnd()<.55?'brick':'timber'):'timber';
+  const L0=o.L,D0=o.D;if(o.kind==='tenement'){o.D=6.5;o.fit()}
+  if(!grid.free(...o.r)){if(o.kind!=='tenement')continue;o.L=L0;o.D=D0;o.kind='brick';o.fit();if(!grid.free(...o.r))continue}
+  grid.take(...o.r);house(g,o);housed+=KIND[o.kind].cap;count++;maxD=Math.max(maxD,o.d)}
+ // 6. Felder, Höfe und Wald nur auf freiem Land außerhalb der Stadt
+ const townR=maxD+8;let fields=0;
+ for(let z=-22;z<W-8;z+=8)for(let x=-W;x<W-12;x+=12){const cx=x+6,cz=z+4,d=Math.hypot(cx-CX,cz-CZ);if(d<townR||!grid.free(x,z,x+12,z+8))continue;
+  grid.take(x,z,x+12,z+8);
+  if(d<townR+70&&rnd()<.9){if(rnd()<.05){const f=grp(g,cx,cz,0,{n:'Bauernhof',s:'Gehöft',t:'So klein kann ein Spiel beginnen: ein Hof, eine Familie, ein paar Felder.'});plane(f,11,7,0x8f8a5a,0,0,0);box(f,5,3,3.4,0xe8dcc0,-2,0,-1);roof(f,3.9,2.2,5.4,0x8b3a2a,-2,3,-1,Math.PI/2);box(f,4,3.4,4,0x7a5a3a,3,0,1);roof(f,4.6,2.4,4.4,0x5c4430,3,3.4,1)}
+   else{const f=grp(g,cx,cz,0,{n:'Feld',s:'Fruchtbarkeit 8 von 10',t:'Lössboden am Rhein. Felder liegen nur dort, wo kein Haus, keine Straße und keine Bahn ist. Wächst die Stadt, rücken sie nach außen.'});const c=fieldC[Math.floor(rnd()*fieldC.length)];
+    for(let s=0;s<4;s++)plane(f,11.4,1.8,s%2?c:new T.Color(c).multiplyScalar(.9).getHex(),0,0,-3+s*2);fields++}}
+  else for(let i=0;i<5;i++)tree(g,x+1+rnd()*10,z+1+rnd()*6,.8+rnd()*.6)}
+ // Straßenleben
+ for(let x=-Math.min(Rr,40);x<Math.min(Rr,40);x+=7){const l=dt(dyn(g,x,CZ+1.8));box(l,.14,3,.14,0x2b2b2b,0,0,0);box(l,.4,.5,.4,0xf3d27a,0,3,0)}
+ const coats=[0x3d4a6b,0x6b3d3d,0x4a5a3a,0x5a4a3a,0x2b2b2b,0x7a6a4a],span=Math.min(Rr*2,80);
+ for(let i=0;i<Math.min(70,pop/200);i++){const pg=dt(dyn(g,0,0));const c=coats[i%coats.length];box(pg,.45,.95,.35,c,0,0,0);const hd=mesh(ICO,0xe0b894,pg);hd.scale.setScalar(.22);hd.position.y=1.15;box(pg,.3,.12,.3,i%3?0x2b2118:0x5a4030,0,1.32,0);
+  const alongX=i%3!==0,sp=(.6+rnd()*.8)*(rnd()<.5?-1:1),o=rnd()*span,lane=(rnd()-.5)*2,xr=xs[i%xs.length];
+  anim.push(t=>{const u=((t*sp+o)%span+span)%span;if(alongX){pg.position.set(-span/2+u,0,CZ+lane);pg.rotation.y=sp>0?Math.PI/2:-Math.PI/2}else{pg.position.set(xr+lane,0,-18+u*.6);pg.rotation.y=sp>0?0:Math.PI}pg.position.y=Math.abs(Math.sin(t*8+o))*.08})}
+ for(const [o,sp] of [[0,2.2],[40,-1.8],[70,2]]){const cg=dt(dyn(g,0,0,{n:'Fuhrwerk',s:'Transport, Stufe 1',t:'Pferdekarren bringen Waren zum Markt. Langsam und teuer, bis die Eisenbahn kommt.'}));box(cg,2.2,.8,1.3,0x7a5a3a,0,.5,0);box(cg,2,.5,1.1,0xc9b25a,0,1.3,0);for(const [wx,wz] of [[-.7,.7],[.7,.7],[-.7,-.7],[.7,-.7]]){const w=mesh(CYL,0x3a2a1c,cg);w.scale.set(.9,.15,.9);w.rotation.x=Math.PI/2;w.position.set(wx,.45,wz)}
+  const hs=new T.Group();hs.position.x=2;cg.add(hs);box(hs,1.6,.8,.6,0x5a3a22,0,.9,0);box(hs,.5,.9,.45,0x5a3a22,.9,1.4,0);
+  const len=2*W;anim.push(t=>{const u=((t*sp+o)%len+len)%len;cg.position.set(-W+u,0,CZ+(sp>0?-.6:.6));cg.rotation.y=sp>0?0:Math.PI})}
+ return {g,count,housed,fields}}
 
-// ---------- 1880: Bahn, Fabrik, Zeche, Stahlkran ----------
-{const g=G[1880];plane(g,260,3,0x8a8478,0,0,30);for(const dz of [-.6,.6])box(g,260,.15,.15,0x3a3a3a,0,.05,30+dz);
- const st=grp(g,-14,25,0,{n:'Bahnhof',s:'Infrastruktur',t:'Die Eisenbahn senkt Transportkosten stark und verbindet die Stadt mit dem Ruhrgebiet.'});box(st,12,4,5,0xb5653f,0,0,0);roof(st,5.6,2,12.4,0x4d5560,0,4,0,Math.PI/2);
- const tr=grp(g,0,30,0,{n:'Güterzug',s:'Transport',t:'Bringt Kohle aus dem Ruhrgebiet und nimmt Bretter und Stahl mit.'});
- box(tr,4,1.6,1.8,0x1f1f1f,0,.3,0);const bo=mesh(CYL,0x2a2a2a,tr);bo.scale.set(1.4,3,1.4);bo.rotation.z=Math.PI/2;bo.position.set(-2.4,1.3,0);box(tr,.5,1.2,.5,0x1f1f1f,-3.2,1.9,0);smoke(tr,-3.2,3.1,0);
- for(let i=1;i<4;i++)box(tr,3.6,1.6,1.8,i%2?0x5a4030:0x6b4a2e,i*4.2,.3,0);
- anim.push(t=>{tr.position.x=110-((t*8)%240)});
- const fb=grp(g,46,14,0,{n:'Maschinenfabrik',s:'Industrie, Stufe 3',t:'Baut Dampfmaschinen aus Stahl und Kohle. Braucht Facharbeiter und Ingenieure.'});
- for(let i=0;i<3;i++){box(fb,5,5,14,0xa5482f,i*5.2,0,0);roof(fb,5.4,2.2,14.2,0x4d5560,i*5.2,5,0)}for(const cx of [-3,13]){box(fb,1.2,14,1.2,0x8a3a25,cx,0,-5);smoke(fb,cx,14,-5)}
- const ze=grp(g,48,-8,0,{n:'Zeche',s:'Bergbau, Stufe 3: Dampfpumpe',t:'Fördert Kohle. Der Förderturm hebt die Kohle aus großer Tiefe.'});
- for(const dx of [-1.6,1.6]){const l=box(ze,.4,13,.4,0x4f565e,dx,0,0);l.rotation.z=dx>0?-.12:.12}const fw=mesh(CYL,0x2d2f33,ze);fw.scale.set(3,.4,3);fw.rotation.x=Math.PI/2;fw.position.set(0,12.6,0);anim.push((t,dt)=>{fw.rotation.y+=dt*1.5});
- box(ze,8,4,6,0xa5482f,6,0,3);roof(ze,6.4,2,8.4,0x4d5560,6,4,3,Math.PI/2);
- // Baustelle mit Stahlgitterkran
- const k=grp(g,-24,8,0,{n:'Stahlgitterkran',s:'Baukran, Stufe 4',t:'Genietetes Stahlgerüst. Dreimal so viel Bauleistung wie der Holzkran, braucht aber Stahl und Ingenieure.'});
- for(const [a,b] of [[-.6,-.6],[.6,-.6],[-.6,.6],[.6,.6]])box(k,.18,16,.18,0x5a6470,a,0,b);
- for(let y=1;y<16;y+=2){const d=box(k,1.5,.12,.12,0x5a6470,0,y,-.6);d.rotation.z=.8;const e=box(k,.12,.12,1.5,0x5a6470,.6,y+1,0);e.rotation.x=.8}
- const jib=new T.Group();jib.position.y=16;k.add(jib);box(jib,12,.5,.8,0x5a6470,4,0,0);box(jib,1.6,1.4,1.2,0x3a3a3a,-2.4,-1.4,0);box(jib,.06,7,.06,0x2b2118,8,-7,0);
- anim.push(t=>{jib.rotation.y=Math.sin(t*.3)*1.2});
- box(k,7,3,5,0xa5482f,4,0,4);for(const sx of [0.4,7.6])box(k,.15,6,.15,0x8a6a44,sx,0,1.4)}
+// ---------- Zusammenfassen: viele Teile werden zu wenigen Meshes (schnell auf dem iPad) ----------
+const pickMat=new T.MeshBasicMaterial(),v3=new T.Vector3(),v4=new T.Vector3();
+function bake(root){
+ root.updateMatrixWorld(true);const dset=new Set(detail);
+ const up=(o,f)=>{for(let q=o;q&&q!==root;q=q.parent)if(f(q))return true;return false};
+ const isDyn=o=>up(o,q=>q.userData.dyn),isDet=o=>up(o,q=>dset.has(q));
+ const pickers=[];
+ root.traverse(o=>{if(o.userData.info&&!isDyn(o)){const b=new T.Box3().setFromObject(o);if(!b.isEmpty()){const p=new T.Mesh(BOX,pickMat);b.getSize(v3);b.getCenter(v4);p.scale.copy(v3).max(new T.Vector3(.5,.5,.5));p.position.copy(v4);p.visible=false;p.userData.info=o.userData.info;pickers.push(p)}}});
+ const buckets=new Map(),kill=[];
+ root.traverse(o=>{if(!o.isMesh||isDyn(o))return;const det=isDet(o),k=o.material.uuid+(det?'d':'');
+  const src=o.geometry.index?o.geometry.toNonIndexed():o.geometry;const ng=new T.BufferGeometry();
+  ng.setAttribute('position',src.getAttribute('position').clone());ng.setAttribute('normal',src.getAttribute('normal').clone());ng.applyMatrix4(o.matrixWorld);
+  if(!buckets.has(k))buckets.set(k,{m:o.material,det,list:[]});buckets.get(k).list.push(ng);kill.push(o)});
+ for(const o of kill)o.parent.remove(o);
+ const dets=[];
+ for(const b of buckets.values()){let n=0;for(const q of b.list)n+=q.attributes.position.array.length;const P=new Float32Array(n),Nn=new Float32Array(n);let off=0;
+  for(const q of b.list){P.set(q.attributes.position.array,off);Nn.set(q.attributes.normal.array,off);off+=q.attributes.position.array.length;q.dispose()}
+  const mg=new T.BufferGeometry();mg.setAttribute('position',new T.BufferAttribute(P,3));mg.setAttribute('normal',new T.BufferAttribute(Nn,3));mg.computeBoundingSphere();
+  const m=new T.Mesh(mg,b.m);m.castShadow=m.receiveShadow=true;root.add(m);if(b.det)dets.push(m)}
+ for(const p of pickers)root.add(p);
+ return dets}
 
-// ---------- Straßenleben (Details) ----------
-for(let x=-32;x<26;x+=7){const l=dt(new T.Group());l.position.set(x,0,1.7);common.add(l);box(l,.14,3,.14,0x2b2b2b,0,0,0);box(l,.4,.5,.4,0xf3d27a,0,3,0)}
-{const sq=grp(common,-10,0);plane(sq,7,7,0x8f846f,0,0,0);const wl=dt(mesh(CYL,0x9a9182,sq));wl.scale.set(2.2,.8,2.2);wl.position.y=.4;const wt=dt(mesh(CYL,0x3f6f8f,sq));wt.scale.set(1.8,.1,1.8);wt.position.y=.82;dbox(sq,.3,1.8,.3,0x9a9182,0,.8,0);
- sq.userData.info={n:'Brunnen',s:'Wasser, Stufe 1',t:'Der Marktbrunnen versorgt die Nachbarschaft. Später ersetzt ein Wasserwerk mit Leitungen die Brunnen.'}}
-const coats=[0x3d4a6b,0x6b3d3d,0x4a5a3a,0x5a4a3a,0x2b2b2b,0x7a6a4a];
-for(let i=0;i<34;i++){const pg=dt(new T.Group());common.add(pg);const c=coats[i%coats.length];box(pg,.45,.95,.35,c,0,0,0);const hd=mesh(ICO,0xe0b894,pg);hd.scale.setScalar(.22);hd.position.y=1.15;box(pg,.3,.12,.3,i%3?0x2b2118:0x5a4030,0,1.32,0);
- const alongX=i%3!==0,sp=(.6+rnd()*.8)*(rnd()<.5?-1:1),o=rnd()*60,lane=(rnd()-.5)*2;
- anim.push(t=>{const u=((t*sp+o)%60+60)%60;if(alongX){pg.position.set(-34+u,0,lane);pg.rotation.y=sp>0?Math.PI/2:-Math.PI/2}else{pg.position.set(-10+lane,0,-20+u*.7);pg.rotation.y=sp>0?0:Math.PI}pg.position.y=Math.abs(Math.sin(t*8+o))*.08})}
-function cart(o,sp){const cg=dt(new T.Group());common.add(cg);box(cg,2.2,.8,1.3,0x7a5a3a,0,.5,0);box(cg,2,.5,1.1,0xc9b25a,0,1.3,0);for(const [wx,wz] of [[-.7,.7],[.7,.7],[-.7,-.7],[.7,-.7]]){const w=mesh(CYL,0x3a2a1c,cg);w.scale.set(.9,.15,.9);w.rotation.x=Math.PI/2;w.position.set(wx,.45,wz)}
- const hs=new T.Group();hs.position.x=2;cg.add(hs);box(hs,1.6,.8,.6,0x5a3a22,0,.9,0);box(hs,.5,.9,.45,0x5a3a22,.9,1.4,0);for(const lx of [-.6,.6])box(hs,.15,.9,.5,0x4a2e1a,lx,0,0);
- cg.userData.info={n:'Fuhrwerk',s:'Transport, Stufe 1',t:'Pferdekarren bringen Waren zum Markt. Langsam und teuer, bis die Eisenbahn kommt.'};
- anim.push(t=>{const u=((t*sp+o)%64+64)%64;cg.position.set(-34+u,0,sp>0?-.6:.6);cg.rotation.y=sp>0?0:Math.PI})}
-cart(0,2.2);cart(30,-1.8);
-for(let i=0;i<40;i++){const x=(rnd()*2-1)*90,z=-20+rnd()*80;if(Math.abs(x)<34&&z<24)continue;const b=dt(mesh(ICO,0x5d7a3a,common));b.scale.set(.9,.6,.9);b.position.set(x,.4,z)}
+// ---------- Landschaft (fest) ----------
+const common=new T.Group();S.add(common);
+plane(common,2*W+40,2*W+40,0x7d9a55,0,-.06,0);
+plane(common,2*W+40,13,0x3f6f8f,0,-.02,-31).receiveShadow=true;plane(common,2*W+40,2,0xcdbb8a,0,-.04,-23.8);
+{const b=dyn(common,0,-29);box(b,4.4,.8,1.5,0x6b4a2e,0,0,0);box(b,.2,4,.2,0x4a3524,0,.8,0);const sail=mesh(ROOF,0xf3ecd8,b);sail.scale.set(2.6,3.2,.08);sail.position.set(.9,1.2,0);sail.rotation.y=Math.PI/2;
+ var boatAnim=t=>{b.position.x=((t*3)%240)-120}}
+
+// ---------- Stadt wechseln ----------
+let town=null,townDet=[],townDyn=[],year=1836,detailOn=true;
+const DEF={1836:3000,1880:9000};
+function rebuild(pop){
+ if(town){S.remove(town);town.traverse(o=>{if(o.isMesh&&o.geometry!==BOX&&o.geometry!==ROOF&&o.geometry!==CYL&&o.geometry!==CONE&&o.geometry!==ICO)o.geometry.dispose()})}
+ const r=buildTown(year,pop);town=r.g;townDyn=detail.slice();townDet=bake(town);S.add(town);setDetail(detailOn);
+ $('stat').textContent=`Jetzt: ${r.count} Gebäude für ${pop.toLocaleString('de-DE')} Einwohner, ${r.fields} Felder.`}
+function setYear(y){year=y;for(const k of [1836,1880])$('y'+k).setAttribute('aria-pressed',k===y);$('pop').value=DEF[y];$('popOut').textContent=DEF[y].toLocaleString('de-DE');$('info').style.display='none';rebuild(DEF[y])}
+function setDetail(on){detailOn=on;for(const m of townDet)m.visible=on;for(const m of townDyn)m.visible=on;$('dHi').setAttribute('aria-pressed',on);$('dLo').setAttribute('aria-pressed',!on)}
+$('y1836').onclick=()=>setYear(1836);$('y1880').onclick=()=>setYear(1880);
+$('dHi').onclick=()=>setDetail(true);$('dLo').onclick=()=>setDetail(false);
+$('pop').oninput=()=>{$('popOut').textContent=(+$('pop').value).toLocaleString('de-DE')};
+$('pop').onchange=()=>rebuild(+$('pop').value);
 
 // ---------- Kamera ----------
-const ctl={yaw:-.7,pitch:40,dist:95,ty:-.7,tp:40,td:95,target:new T.Vector3(4,0,0)};
+const ctl={yaw:-.7,pitch:40,dist:120,ty:-.7,tp:40,td:120,target:new T.Vector3(0,0,6)};
 function placeCam(){const p=ctl.pitch*Math.PI/180;cam.position.set(ctl.target.x+Math.sin(ctl.yaw)*Math.cos(p)*ctl.dist,Math.sin(p)*ctl.dist,ctl.target.z+Math.cos(ctl.yaw)*Math.cos(p)*ctl.dist);cam.lookAt(ctl.target)}
 const ptr=new Map();let moved=0,pinch=0;
 canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=0;if(ptr.size===2){const [a,b]=[...ptr.values()];pinch=Math.hypot(a.x-b.x,a.y-b.y)}});
 canvas.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;
  if(ptr.size===1){moved+=Math.abs(dx)+Math.abs(dy);ctl.ty-=dx*.006;ctl.tp=Math.min(85,Math.max(8,ctl.tp+dy*.25))}
  p.x=e.clientX;p.y=e.clientY;
- if(ptr.size===2){moved=99;const [a,b]=[...ptr.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch)ctl.td=Math.min(170,Math.max(25,ctl.td*pinch/d));pinch=d}});
-const up=e=>{const was=ptr.has(e.pointerId);ptr.delete(e.pointerId);if(ptr.size<2)pinch=0;if(was&&ptr.size===0&&moved<8)pick(e)};
-canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',e=>{ptr.delete(e.pointerId);moved=99});
-canvas.addEventListener('wheel',e=>{e.preventDefault();ctl.td=Math.min(170,Math.max(25,ctl.td*(1+e.deltaY*.001)))},{passive:false});
+ if(ptr.size===2){moved=99;const [a,b]=[...ptr.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch)ctl.td=Math.min(320,Math.max(20,ctl.td*pinch/d));pinch=d}});
+const upH=e=>{const was=ptr.has(e.pointerId);ptr.delete(e.pointerId);if(ptr.size<2)pinch=0;if(was&&ptr.size===0&&moved<8)pick(e)};
+canvas.addEventListener('pointerup',upH);canvas.addEventListener('pointercancel',e=>{ptr.delete(e.pointerId);moved=99});
+canvas.addEventListener('wheel',e=>{e.preventDefault();ctl.td=Math.min(320,Math.max(20,ctl.td*(1+e.deltaY*.001)))},{passive:false});
 document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>ctl.tp=+b.dataset.p);
-document.getElementById('rl').onclick=()=>ctl.ty-=Math.PI/4;document.getElementById('rr').onclick=()=>ctl.ty+=Math.PI/4;
+$('rl').onclick=()=>ctl.ty-=Math.PI/4;$('rr').onclick=()=>ctl.ty+=Math.PI/4;
 
-// ---------- Jahr ----------
-function setYear(y){G[1836].visible=y===1836;G[1880].visible=y===1880;for(const k of [1836,1880])document.getElementById('y'+k).setAttribute('aria-pressed',k===y);document.getElementById('info').style.display='none'}
-document.getElementById('y1836').onclick=()=>setYear(1836);document.getElementById('y1880').onclick=()=>setYear(1880);setYear(1836);
-
-function setDetail(on){for(const m of detail)m.visible=on;document.getElementById('dHi').setAttribute('aria-pressed',on);document.getElementById('dLo').setAttribute('aria-pressed',!on)}
-document.getElementById('dHi').onclick=()=>setDetail(true);document.getElementById('dLo').onclick=()=>setDetail(false);
 // ---------- Antippen und Töne ----------
 const ray=new T.Raycaster(),v2=new T.Vector2();let AC;
 function ac(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume();return AC}catch(e){return null}}
@@ -233,21 +281,24 @@ function knock(f){const a=ac();if(!a)return;const t=a.currentTime,o=a.createOsci
 function bell(){const a=ac();if(!a)return;const t=a.currentTime;for(const [f,v] of [[392,.25],[784,.1],[1176,.06]]){const o=a.createOscillator(),g=a.createGain();o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+2.4);o.connect(g).connect(a.destination);o.start(t);o.stop(t+2.5)}}
 function pick(e){const r=canvas.getBoundingClientRect();v2.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(v2,cam);
  const hits=ray.intersectObjects(S.children,true);let info=null;
- for(const h of hits){let o=h.object,vis=true,q=o;while(q){if(!q.visible)vis=false;q=q.parent}if(!vis)continue;while(o&&!o.userData.info)o=o.parent;if(o){info=o.userData.info;break}}
- const box=document.getElementById('info');if(!info){box.style.display='none';return}
- document.getElementById('iName').textContent=info.n;document.getElementById('iStage').textContent=info.s;document.getElementById('iText').textContent=info.t;box.style.display='block';
+ for(const h of hits){let o=h.object,vis=true;for(let q=o.parent;q;q=q.parent)if(!q.visible)vis=false;if(!vis)continue;if(!o.userData.info&&!o.visible)continue;while(o&&!o.userData.info)o=o.parent;if(o){info=o.userData.info;break}}
+ const ib=$('info');if(!info){ib.style.display='none';return}
+ $('iName').textContent=info.n;$('iStage').textContent=info.s;$('iText').textContent=info.t;ib.style.display='block';
  if(info.saw)sawSound();else if(info.n.startsWith('Dom'))bell();else knock(info.n.includes('kran')?180:320)}
 
 // ---------- Größe und Schleife ----------
-const pxIn=document.getElementById('px');let px=1;
+const pxIn=$('px');let px=1;
 try{px=+localStorage.getItem("pxSize2")||1}catch(e){}pxIn.value=px;
 pxIn.oninput=()=>{px=+pxIn.value;try{localStorage.setItem("pxSize2",px)}catch(e){}resize()};
 function resize(){const w=innerWidth,h=innerHeight;R.setSize(Math.max(1,Math.floor(w/px)),Math.max(1,Math.floor(h/px)),false);cam.aspect=w/h;cam.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
+setYear(1836);
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;let last=performance.now(),tt=0;
-function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(!still)tt+=dt;
+function loop(now){const d=Math.min(.05,(now-last)/1000);last=now;if(!still)tt+=d;
  ctl.yaw+=(ctl.ty-ctl.yaw)*.15;ctl.pitch+=(ctl.tp-ctl.pitch)*.15;ctl.dist+=(ctl.td-ctl.dist)*.15;placeCam();
- for(const f of anim)f(tt,still?0:dt);R.render(S,cam);requestAnimationFrame(loop)}
+ boatAnim(tt);for(const f of anim)f(tt,still?0:d);
+ for(const s of smokes){const u=(tt*.25+s.userData.o)%1;s.position.set(s.userData.x+u*3,s.userData.y+u*7,s.userData.z+u*.8);s.scale.setScalar(.6+u*2.2)}
+ R.render(S,cam);requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 }
 </script>
