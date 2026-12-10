@@ -52,6 +52,7 @@ func setup_from_start(data, start: Dictionary, map: Dictionary) -> void:
 		region_ids.append(id)
 		regions[id] = {
 			"pop": float(r["pop"]),
+			"pos": r.get("pos", [0.5, 0.5]),
 			"river": bool(r.get("river", false)),
 			"fertility": r.get("fertility", {}).duplicate(),
 			"deposits": r.get("deposits", {}).duplicate(),

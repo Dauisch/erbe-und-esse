@@ -100,7 +100,7 @@ func apply_command(cmd: Dictionary) -> bool:
 func can_build(region_id: String, building_id: String) -> bool:
 	if not state.regions.has(region_id) or not data.buildings.has(building_id):
 		return false
-	if data.buildings[building_id].get("public", false):
+	if data.buildings[building_id].get("public", false) or not tech_ready(building_id):
 		return false
 	var def: Dictionary = data.buildings[building_id]
 	var r: Dictionary = state.regions[region_id]
@@ -117,13 +117,19 @@ func can_build(region_id: String, building_id: String) -> bool:
 func allowed_here(region_id: String, building_id: String) -> bool:
 	var def: Dictionary = data.buildings[building_id]
 	var r: Dictionary = state.regions[region_id]
-	if def.get("public", false):
+	if def.get("public", false) or not tech_ready(building_id):
 		return false
 	if def.has("deposit") and float(r["deposits"].get(def["deposit"], 0)) <= 0.0:
 		return false
 	if def.get("requires", "") == "river" and not r["river"]:
 		return false
 	return true
+
+
+## Ist die erste Stufe schon erfunden? (Farbenfabrik erst ab 1863)
+func tech_ready(building_id: String) -> bool:
+	var t: Variant = data.buildings[building_id]["stages"][0]["tech"]
+	return t == null or state.techs.has(t)
 
 
 func has_room(region_id: String, building_id: String) -> bool:
@@ -726,7 +732,7 @@ func _invest() -> void:
 						continue
 					if def.get("requires", "") == "river" and not r["river"]:
 						continue
-					if not _has_room(rid, bid):
+					if not _has_room(rid, bid) or not tech_ready(bid):
 						continue
 					var main: String = _main_output(bid)
 					if main == "" or built_goods.has(rid + main):

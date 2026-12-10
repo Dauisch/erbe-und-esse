@@ -18,6 +18,7 @@ var _debt: Label
 var _pop: Label
 var _status: Label
 var _region_list: VBoxContainer
+var _map: Control
 var _region_head: Label
 var _region_info: Label
 var _buildings: GridContainer
@@ -56,6 +57,9 @@ func _ready() -> void:
 	root.add_child(cols)
 	# links: Regionen
 	var left := _column(cols, tr("UI_REGIONS"), 230)
+	_map = load("res://src/ui/region_map.gd").new()
+	_map.region_selected.connect(_select)
+	left.add_child(_map)
 	_region_list = VBoxContainer.new()
 	left.add_child(_region_list)
 	# Mitte: gewählte Region
@@ -294,6 +298,8 @@ func _check_dialog() -> void:
 
 
 func _refresh_regions() -> void:
+	_map.selected = _selected
+	_map.queue_redraw()
 	_clear(_region_list)
 	var s = Game.sim.state
 	for rid in s.region_ids:
