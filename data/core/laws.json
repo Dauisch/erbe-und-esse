@@ -1,0 +1,23 @@
+{
+ "_doc": "Gesetze (MVP: 4) und Interessengruppen (MVP: 3). stance: wie sehr eine Gruppe eine Option will (-1 bis 1). effects je Option: import_factor (für goods), loan_factor (Firmenkredit), invest (Faktor Investitionslust), wage (Faktor Lohn), growth (Zuschlag Wachstum pro Jahr), productivity (Faktor für category).",
+ "groups": [
+  {"id": "industrielle"},
+  {"id": "grundbesitzer"},
+  {"id": "arbeiter"}
+ ],
+ "laws": [
+  {"id": "zoll", "start": "freihandel", "options": [
+   {"id": "freihandel", "stance": {"industrielle": 0.3, "grundbesitzer": 0.2, "arbeiter": 0.6}, "effects": {}},
+   {"id": "schutzzoll", "stance": {"industrielle": 0.4, "grundbesitzer": 0.6, "arbeiter": -0.6}, "effects": {"import_factor": 0.6, "goods": ["iron", "steel", "grain"]}}]},
+  {"id": "aktienrecht", "start": "konzession", "options": [
+   {"id": "konzession", "stance": {"industrielle": -0.5, "grundbesitzer": 0.4, "arbeiter": 0.0}, "effects": {}},
+   {"id": "frei", "stance": {"industrielle": 0.8, "grundbesitzer": -0.3, "arbeiter": 0.0}, "effects": {"loan_factor": 2.0, "invest": 1.1}}]},
+  {"id": "arbeiterschutz", "start": "keiner", "options": [
+   {"id": "keiner", "stance": {"industrielle": 0.5, "grundbesitzer": 0.3, "arbeiter": -0.8}, "effects": {}},
+   {"id": "regulativ", "stance": {"industrielle": 0.0, "grundbesitzer": 0.2, "arbeiter": 0.4}, "effects": {"wage": 1.03, "growth": 0.002}},
+   {"id": "fabrikgesetz", "stance": {"industrielle": -0.6, "grundbesitzer": 0.0, "arbeiter": 0.9}, "effects": {"wage": 1.06, "growth": 0.004}}]},
+  {"id": "bergrecht", "start": "direktion", "options": [
+   {"id": "direktion", "stance": {"industrielle": -0.7, "grundbesitzer": 0.3, "arbeiter": 0.1}, "effects": {}},
+   {"id": "frei", "stance": {"industrielle": 0.8, "grundbesitzer": 0.0, "arbeiter": -0.2}, "effects": {"productivity": 1.15, "category": "extraction"}}]}
+ ]
+}

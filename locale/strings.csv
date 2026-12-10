@@ -181,3 +181,26 @@ UI_DONATE,Spenden,Donate
 UI_DONE,fertig,done
 UI_IN_PROGRESS,im Bau,under construction
 FAM_LANDMARK,%s ist fertig.,%s is complete.
+UI_POLITICS,Politik,Politics
+UI_LAWS,Gesetze,Laws
+UI_GROUPS,Interessengruppen,Interest groups
+UI_LOBBY,Dafür werben (10 Ansehen + 5.000),Lobby for it (10 prestige + 5 000)
+UI_SUPPORT,Zustimmung,Support
+UI_CURRENT,gilt,in force
+UI_CLOSE_PANEL,Schließen,Close
+UI_STRENGTH,Einfluss,Influence
+GROUP_INDUSTRIELLE,Industrielle,Industrialists
+GROUP_GRUNDBESITZER,Grundbesitzer,Landowners
+GROUP_ARBEITER,Arbeiter,Workers
+LAW_ZOLL,Zölle,Tariffs
+LAW_AKTIENRECHT,Aktienrecht,Company law
+LAW_ARBEITERSCHUTZ,Arbeiterschutz,Labour protection
+LAW_BERGRECHT,Bergrecht,Mining law
+OPT_FREIHANDEL,Freihandel,Free trade
+OPT_SCHUTZZOLL,Schutzzoll auf Eisen und Getreide,Tariffs on iron and grain
+OPT_KONZESSION,Gründung nur mit Genehmigung,Founding only with approval
+OPT_FREI,Frei,Free
+OPT_KEINER,Kein Schutz,No protection
+OPT_REGULATIV,Keine Kinderarbeit unter 9,No child labour under 9
+OPT_FABRIKGESETZ,Fabrikinspektion,Factory inspection
+OPT_DIREKTION,Staat lenkt die Zechen,State runs the mines

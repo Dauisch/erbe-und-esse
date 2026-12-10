@@ -39,6 +39,8 @@ var family: Dictionary = {}
 var family_news: Array = []
 ## Wahrzeichen und Stiftungen: [{id, region, weeks_left, done}]
 var landmarks: Array = []
+## Gesetze: law_id -> option_id
+var laws: Dictionary = {}
 
 
 func setup_from_start(data, start: Dictionary, map: Dictionary) -> void:
@@ -46,6 +48,8 @@ func setup_from_start(data, start: Dictionary, map: Dictionary) -> void:
 	week = 1
 	treasury = float(start.get("treasury", 0))
 	family = start.get("family", {}).duplicate(true)
+	for law in data.laws:
+		laws[law["id"]] = law["start"]
 	techs = start.get("techs", []).duplicate()
 	for r in map["regions"]:
 		var id: String = r["id"]
@@ -107,7 +111,7 @@ func date_text() -> String:
 func to_dict() -> Dictionary:
 	return {
 		"version": 2,
-		"year": year, "week": week, "treasury": treasury, "debt": debt, "prestige": prestige, "events_done": events_done, "effects": effects, "pending": pending, "news": news, "family": family, "family_news": family_news, "landmarks": landmarks, "techs": techs,
+		"year": year, "week": week, "treasury": treasury, "debt": debt, "prestige": prestige, "events_done": events_done, "effects": effects, "pending": pending, "news": news, "family": family, "family_news": family_news, "landmarks": landmarks, "laws": laws, "techs": techs,
 		"companies": companies, "company_ids": company_ids, "private_capital": private_capital, "price_index": price_index, "construction": construction,
 		"regions": regions, "region_ids": region_ids,
 		"prices": prices, "supply": supply, "demand": demand,
@@ -127,6 +131,7 @@ func from_dict(d: Dictionary) -> void:
 	family = d.get("family", {})
 	family_news = d.get("family_news", [])
 	landmarks = d.get("landmarks", [])
+	laws = d.get("laws", {})
 	techs = d["techs"]
 	regions = d["regions"]
 	region_ids = d["region_ids"]

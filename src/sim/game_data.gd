@@ -14,7 +14,9 @@ var basket: Array = []            # [{good, tier, amount}]
 var techs: Array = []             # [{id, year, unlocks[]}] nach Jahr sortiert
 var errors: Array[String] = []
 var events: Array = []
-var landmarks: Dictionary = {}     # id -> Definition aus data/core/landmarks.json            # historische Ereignisse [{id, year, week, title{}, text{}, effects[], choices[]}]
+var landmarks: Dictionary = {}
+var laws: Array = []               # Gesetze mit Optionen (data/core/laws.json)
+var groups: Array = []     # id -> Definition aus data/core/landmarks.json            # historische Ereignisse [{id, year, week, title{}, text{}, effects[], choices[]}]
 
 
 static func read_json(path: String) -> Variant:
@@ -45,6 +47,10 @@ func load_core() -> bool:
 	if lm is Dictionary:
 		for x in lm["landmarks"]:
 			landmarks[x["id"]] = x
+	var lw: Variant = read_json("res://data/core/laws.json")
+	if lw is Dictionary:
+		laws = lw["laws"]
+		groups = lw["groups"]
 	var t: Variant = read_json(TECHS_PATH)
 	if t != null:
 		techs = t["techs"]

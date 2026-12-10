@@ -64,6 +64,18 @@ func _ready() -> void:
 	check(Game.sim.landmark_state("volksschule", "duisburg") == "done", "Volksschule fertig")
 	check(float(Game.sim.state.regions["duisburg"].get("productivity", 1.0)) > 1.0, "Schule hebt Leistung")
 	ui._select("koeln")
+	ui._toggle_politics()
+	check(ui._politics != null, "Politik-Fenster offen")
+	Game.sim.state.prestige += 50.0
+	var opts := []
+	for law in Game.sim.data.laws:
+		for o in law["options"]:
+			if Game.sim.can_lobby(law["id"], o["id"]):
+				opts.append([law["id"], o["id"]])
+	if not opts.is_empty():
+		ui._command({"type": "lobby", "law": opts[0][0], "option": opts[0][1]})
+		check(Game.sim.state.laws[opts[0][0]] == opts[0][1], "Gesetz geändert")
+	ui._toggle_politics()
 	ui._toggle_language_test()
 	await get_tree().process_frame
 	if fails.is_empty():

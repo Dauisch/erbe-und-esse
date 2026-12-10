@@ -1,66 +1,500 @@
 {
- "_doc": "Historische Ereignisse Rhein-Ruhr ab 1836. week = Kalenderwoche. effects: kind = harvest (Faktor auf Ernten), demand (Zusatzbedarf je 1000 Einwohner und Woche für good), export (Faktor auf Export, optional good), invest (Faktor auf Investitionslust: kleiner = weniger Neubauten), growth (Zuschlag aufs Bevölkerungswachstum pro Jahr), treasury (Taler einmalig), prestige (einmalig). weeks = Dauer. choices: der Spieler wählt, ohne Wahl gilt nach 8 Wochen die erste.",
+ "_doc": "Historische Ereignisse Rhein-Ruhr ab 1836. week = Kalenderwoche. effects: kind = harvest (Faktor auf Ernten), demand (Zusatzbedarf je 1000 Einwohner und Woche für good), export (Faktor auf Export, optional good), invest (Faktor auf Investitionslust: kleiner = weniger Neubauten), growth (Zuschlag aufs Bevölkerungswachstum pro Jahr), treasury (Taler einmalig), prestige (einmalig). weeks = Dauer. choices: der Spieler wählt, ohne Wahl gilt nach 8 Wochen die erste. law: setzt ein Gesetz (law, option).",
  "events": [
-  {"id": "rail_1838", "year": 1838, "week": 51,
-   "title": {"de": "Die erste Eisenbahn im Westen", "en": "The first railway in the west"},
-   "text": {"de": "Am 20. Dezember fährt der erste Zug von Düsseldorf nach Erkrath. Bald werden Schienen, Lokomotiven und Kohle in großen Mengen gebraucht.", "en": "On 20 December the first train runs from Düsseldorf to Erkrath. Soon rails, locomotives and coal will be needed in large amounts."},
-   "effects": []},
-  {"id": "dom_1842", "year": 1842, "week": 36,
-   "title": {"de": "Der Kölner Dom wird weitergebaut", "en": "Cologne Cathedral construction resumes"},
-   "text": {"de": "Am 4. September legt König Friedrich Wilhelm IV. den Grundstein für den Weiterbau. Der Zentral-Dombauverein sammelt im ganzen Land Geld. Steinmetze und Steinbrüche bekommen Arbeit für Jahrzehnte.", "en": "On 4 September King Frederick William IV lays the foundation stone for completing the cathedral. The Central Cathedral Building Society collects money across the country. Masons and quarries get work for decades."},
-   "effects": [{"kind": "demand", "good": "stone", "value": 0.15, "weeks": 1976}],
+  {
+   "id": "rail_1838",
+   "year": 1838,
+   "week": 51,
+   "title": {
+    "de": "Die erste Eisenbahn im Westen",
+    "en": "The first railway in the west"
+   },
+   "text": {
+    "de": "Am 20. Dezember fährt der erste Zug von Düsseldorf nach Erkrath. Bald werden Schienen, Lokomotiven und Kohle in großen Mengen gebraucht.",
+    "en": "On 20 December the first train runs from Düsseldorf to Erkrath. Soon rails, locomotives and coal will be needed in large amounts."
+   },
+   "effects": []
+  },
+  {
+   "id": "regulativ_1839",
+   "year": 1839,
+   "week": 14,
+   "title": {
+    "de": "Preußisches Regulativ gegen Kinderarbeit",
+    "en": "Prussian regulation on child labour"
+   },
+   "text": {
+    "de": "Kinder unter neun Jahren dürfen nicht mehr in Fabriken und Bergwerken arbeiten, Jugendliche höchstens zehn Stunden am Tag. Auslöser waren Berichte über kranke Rekruten aus den Fabrikgegenden.",
+    "en": "Children under nine may no longer work in factories and mines, young people at most ten hours a day. It was prompted by reports of sick recruits from factory districts."
+   },
+   "effects": [
+    {
+     "kind": "law",
+     "law": "arbeiterschutz",
+     "option": "regulativ"
+    }
+   ]
+  },
+  {
+   "id": "dom_1842",
+   "year": 1842,
+   "week": 36,
+   "title": {
+    "de": "Der Kölner Dom wird weitergebaut",
+    "en": "Cologne Cathedral construction resumes"
+   },
+   "text": {
+    "de": "Am 4. September legt König Friedrich Wilhelm IV. den Grundstein für den Weiterbau. Der Zentral-Dombauverein sammelt im ganzen Land Geld. Steinmetze und Steinbrüche bekommen Arbeit für Jahrzehnte.",
+    "en": "On 4 September King Frederick William IV lays the foundation stone for completing the cathedral. The Central Cathedral Building Society collects money across the country. Masons and quarries get work for decades."
+   },
+   "effects": [
+    {
+     "kind": "demand",
+     "good": "stone",
+     "value": 0.15,
+     "weeks": 1976
+    }
+   ],
    "choices": [
-    {"label": {"de": "2.000 Taler an den Dombauverein spenden", "en": "Donate 2,000 thaler to the building society"}, "effects": [{"kind": "treasury", "value": -2000}, {"kind": "prestige", "value": 5}]},
-    {"label": {"de": "Nichts spenden", "en": "Donate nothing"}, "effects": []}]},
-  {"id": "famine_1846", "year": 1846, "week": 30,
-   "title": {"de": "Missernte und Kartoffelfäule", "en": "Crop failure and potato blight"},
-   "text": {"de": "Die Kartoffelfäule und eine schlechte Getreideernte treiben die Brotpreise in die Höhe. In den Städten hungern viele Familien bis ins Jahr 1847.", "en": "Potato blight and a poor grain harvest drive up bread prices. Many families in the towns go hungry until 1847."},
-   "effects": [{"kind": "harvest", "value": 0.75, "weeks": 52}, {"kind": "growth", "value": -0.01, "weeks": 52}],
+    {
+     "label": {
+      "de": "2.000 Taler an den Dombauverein spenden",
+      "en": "Donate 2,000 thaler to the building society"
+     },
+     "effects": [
+      {
+       "kind": "treasury",
+       "value": -2000
+      },
+      {
+       "kind": "prestige",
+       "value": 5
+      }
+     ]
+    },
+    {
+     "label": {
+      "de": "Nichts spenden",
+      "en": "Donate nothing"
+     },
+     "effects": []
+    }
+   ]
+  },
+  {
+   "id": "famine_1846",
+   "year": 1846,
+   "week": 30,
+   "title": {
+    "de": "Missernte und Kartoffelfäule",
+    "en": "Crop failure and potato blight"
+   },
+   "text": {
+    "de": "Die Kartoffelfäule und eine schlechte Getreideernte treiben die Brotpreise in die Höhe. In den Städten hungern viele Familien bis ins Jahr 1847.",
+    "en": "Potato blight and a poor grain harvest drive up bread prices. Many families in the towns go hungry until 1847."
+   },
+   "effects": [
+    {
+     "kind": "harvest",
+     "value": 0.75,
+     "weeks": 52
+    },
+    {
+     "kind": "growth",
+     "value": -0.01,
+     "weeks": 52
+    }
+   ],
    "choices": [
-    {"label": {"de": "Suppenküchen bezahlen (3.000 Taler)", "en": "Pay for soup kitchens (3,000 thaler)"}, "effects": [{"kind": "treasury", "value": -3000}, {"kind": "prestige", "value": 6}, {"kind": "growth", "value": 0.004, "weeks": 52}]},
-    {"label": {"de": "Getreide teuer weiterverkaufen", "en": "Sell grain at high prices"}, "effects": [{"kind": "treasury", "value": 2500}, {"kind": "prestige", "value": -6}]}]},
-  {"id": "revolution_1848", "year": 1848, "week": 11,
-   "title": {"de": "Revolution", "en": "Revolution"},
-   "text": {"de": "Im März gehen in vielen Städten Menschen für Freiheit, Verfassung und Einheit auf die Straße. In Köln erscheint ab Juni die Neue Rheinische Zeitung. Investoren warten ab.", "en": "In March people in many towns take to the streets for liberty, a constitution and unity. From June the Neue Rheinische Zeitung appears in Cologne. Investors hold back."},
-   "effects": [{"kind": "invest", "value": 0.5, "weeks": 30}]},
-  {"id": "bankverein_1848", "year": 1848, "week": 33,
-   "title": {"de": "Die erste Aktienbank", "en": "The first joint-stock bank"},
-   "text": {"de": "Das Kölner Bankhaus Schaaffhausen wird zum A. Schaaffhausen'schen Bankverein, der ersten Aktienbank in Preußen. Firmen bekommen leichter Kredit für Zechen und Hütten.", "en": "The Cologne bank Schaaffhausen becomes the A. Schaaffhausen'scher Bankverein, the first joint-stock bank in Prussia. Companies find it easier to borrow for mines and ironworks."},
-   "effects": [{"kind": "invest", "value": 1.15, "weeks": 520}]},
-  {"id": "elberfeld_1849", "year": 1849, "week": 19,
-   "title": {"de": "Maiaufstand in Elberfeld", "en": "May uprising in Elberfeld"},
-   "text": {"de": "In Elberfeld errichten Arbeiter und Bürger Barrikaden für die Reichsverfassung. Nach wenigen Tagen ist der Aufstand vorbei.", "en": "In Elberfeld workers and citizens build barricades for the imperial constitution. After a few days the uprising is over."},
-   "effects": [{"kind": "invest", "value": 0.8, "weeks": 12}]},
-  {"id": "crisis_1857", "year": 1857, "week": 45,
-   "title": {"de": "Weltwirtschaftskrise", "en": "World economic crisis"},
-   "text": {"de": "Von New York aus erreicht eine Bankenkrise Hamburg und ganz Europa. Ausländische Käufer bestellen weniger, viele Firmen stellen Neubauten zurück.", "en": "A banking crisis spreads from New York to Hamburg and all of Europe. Foreign buyers order less and many companies postpone new works."},
-   "effects": [{"kind": "export", "value": 0.6, "weeks": 40}, {"kind": "invest", "value": 0.6, "weeks": 40}]},
-  {"id": "dombruecke_1859", "year": 1859, "week": 41,
-   "title": {"de": "Feste Brücke über den Rhein", "en": "A fixed bridge across the Rhine"},
-   "text": {"de": "In Köln wird die Dombrücke eröffnet, eine Gitterbrücke aus Eisen für Straße und Eisenbahn. Die Schiffbrücke hat bald ausgedient.", "en": "In Cologne the Cathedral Bridge opens, an iron lattice bridge for road and railway. The pontoon bridge will soon be retired."},
-   "effects": [{"kind": "demand", "good": "iron", "value": 0.05, "weeks": 26}]},
-  {"id": "war_1866", "year": 1866, "week": 25,
-   "title": {"de": "Krieg zwischen Preußen und Österreich", "en": "War between Prussia and Austria"},
-   "text": {"de": "Im Juni beginnt der Deutsche Krieg. Nach der Schlacht bei Königgrätz im Juli ist er schnell vorbei. Die Armee braucht kurz viel Eisen und Getreide.", "en": "In June the German War begins. After the battle of Königgrätz in July it is soon over. The army briefly needs a lot of iron and grain."},
-   "effects": [{"kind": "demand", "good": "iron", "value": 0.1, "weeks": 10}, {"kind": "demand", "good": "grain", "value": 1.0, "weeks": 10}, {"kind": "invest", "value": 0.8, "weeks": 10}]},
-  {"id": "war_1870", "year": 1870, "week": 29,
-   "title": {"de": "Krieg mit Frankreich", "en": "War with France"},
-   "text": {"de": "Am 19. Juli erklärt Frankreich Preußen den Krieg. Die Bahnen fahren Truppen an den Rhein, Hütten und Zechen arbeiten für die Armee. Der Export nach Westen bricht ein.", "en": "On 19 July France declares war on Prussia. Trains carry troops to the Rhine, ironworks and mines work for the army. Exports to the west collapse."},
-   "effects": [{"kind": "demand", "good": "iron", "value": 0.2, "weeks": 30}, {"kind": "demand", "good": "steel", "value": 0.3, "weeks": 30}, {"kind": "demand", "good": "coal", "value": 0.3, "weeks": 30}, {"kind": "demand", "good": "grain", "value": 1.0, "weeks": 30}, {"kind": "export", "value": 0.7, "weeks": 30}]},
-  {"id": "reich_1871", "year": 1871, "week": 3,
-   "title": {"de": "Das Deutsche Reich wird gegründet", "en": "The German Empire is founded"},
-   "text": {"de": "Am 18. Januar wird in Versailles der preußische König zum Deutschen Kaiser ausgerufen. Frankreich muss fünf Milliarden Franc zahlen. Viel Geld sucht Anlage: Es beginnt ein Gründerboom.", "en": "On 18 January the King of Prussia is proclaimed German Emperor at Versailles. France must pay five billion francs. Much money looks for investment: a founders' boom begins."},
-   "effects": [{"kind": "invest", "value": 1.4, "weeks": 120}],
+    {
+     "label": {
+      "de": "Suppenküchen bezahlen (3.000 Taler)",
+      "en": "Pay for soup kitchens (3,000 thaler)"
+     },
+     "effects": [
+      {
+       "kind": "treasury",
+       "value": -3000
+      },
+      {
+       "kind": "prestige",
+       "value": 6
+      },
+      {
+       "kind": "growth",
+       "value": 0.004,
+       "weeks": 52
+      }
+     ]
+    },
+    {
+     "label": {
+      "de": "Getreide teuer weiterverkaufen",
+      "en": "Sell grain at high prices"
+     },
+     "effects": [
+      {
+       "kind": "treasury",
+       "value": 2500
+      },
+      {
+       "kind": "prestige",
+       "value": -6
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "revolution_1848",
+   "year": 1848,
+   "week": 11,
+   "title": {
+    "de": "Revolution",
+    "en": "Revolution"
+   },
+   "text": {
+    "de": "Im März gehen in vielen Städten Menschen für Freiheit, Verfassung und Einheit auf die Straße. In Köln erscheint ab Juni die Neue Rheinische Zeitung. Investoren warten ab.",
+    "en": "In March people in many towns take to the streets for liberty, a constitution and unity. From June the Neue Rheinische Zeitung appears in Cologne. Investors hold back."
+   },
+   "effects": [
+    {
+     "kind": "invest",
+     "value": 0.5,
+     "weeks": 30
+    }
+   ]
+  },
+  {
+   "id": "bankverein_1848",
+   "year": 1848,
+   "week": 33,
+   "title": {
+    "de": "Die erste Aktienbank",
+    "en": "The first joint-stock bank"
+   },
+   "text": {
+    "de": "Das Kölner Bankhaus Schaaffhausen wird zum A. Schaaffhausen'schen Bankverein, der ersten Aktienbank in Preußen. Firmen bekommen leichter Kredit für Zechen und Hütten.",
+    "en": "The Cologne bank Schaaffhausen becomes the A. Schaaffhausen'scher Bankverein, the first joint-stock bank in Prussia. Companies find it easier to borrow for mines and ironworks."
+   },
+   "effects": [
+    {
+     "kind": "invest",
+     "value": 1.15,
+     "weeks": 520
+    }
+   ]
+  },
+  {
+   "id": "elberfeld_1849",
+   "year": 1849,
+   "week": 19,
+   "title": {
+    "de": "Maiaufstand in Elberfeld",
+    "en": "May uprising in Elberfeld"
+   },
+   "text": {
+    "de": "In Elberfeld errichten Arbeiter und Bürger Barrikaden für die Reichsverfassung. Nach wenigen Tagen ist der Aufstand vorbei.",
+    "en": "In Elberfeld workers and citizens build barricades for the imperial constitution. After a few days the uprising is over."
+   },
+   "effects": [
+    {
+     "kind": "invest",
+     "value": 0.8,
+     "weeks": 12
+    }
+   ]
+  },
+  {
+   "id": "crisis_1857",
+   "year": 1857,
+   "week": 45,
+   "title": {
+    "de": "Weltwirtschaftskrise",
+    "en": "World economic crisis"
+   },
+   "text": {
+    "de": "Von New York aus erreicht eine Bankenkrise Hamburg und ganz Europa. Ausländische Käufer bestellen weniger, viele Firmen stellen Neubauten zurück.",
+    "en": "A banking crisis spreads from New York to Hamburg and all of Europe. Foreign buyers order less and many companies postpone new works."
+   },
+   "effects": [
+    {
+     "kind": "export",
+     "value": 0.6,
+     "weeks": 40
+    },
+    {
+     "kind": "invest",
+     "value": 0.6,
+     "weeks": 40
+    }
+   ]
+  },
+  {
+   "id": "dombruecke_1859",
+   "year": 1859,
+   "week": 41,
+   "title": {
+    "de": "Feste Brücke über den Rhein",
+    "en": "A fixed bridge across the Rhine"
+   },
+   "text": {
+    "de": "In Köln wird die Dombrücke eröffnet, eine Gitterbrücke aus Eisen für Straße und Eisenbahn. Die Schiffbrücke hat bald ausgedient.",
+    "en": "In Cologne the Cathedral Bridge opens, an iron lattice bridge for road and railway. The pontoon bridge will soon be retired."
+   },
+   "effects": [
+    {
+     "kind": "demand",
+     "good": "iron",
+     "value": 0.05,
+     "weeks": 26
+    }
+   ]
+  },
+  {
+   "id": "bergrecht_1865",
+   "year": 1865,
+   "week": 26,
+   "title": {
+    "de": "Allgemeines Berggesetz",
+    "en": "General Mining Act"
+   },
+   "text": {
+    "de": "Preußen gibt den Bergbau frei: Nicht mehr das Bergamt, sondern die Zechenbesitzer bestimmen über Förderung, Preise und Löhne. Zechen werden schneller ausgebaut.",
+    "en": "Prussia frees mining: the mine owners rather than the mining office now decide on output, prices and wages. Mines expand faster."
+   },
+   "effects": [
+    {
+     "kind": "law",
+     "law": "bergrecht",
+     "option": "frei"
+    }
+   ]
+  },
+  {
+   "id": "war_1866",
+   "year": 1866,
+   "week": 25,
+   "title": {
+    "de": "Krieg zwischen Preußen und Österreich",
+    "en": "War between Prussia and Austria"
+   },
+   "text": {
+    "de": "Im Juni beginnt der Deutsche Krieg. Nach der Schlacht bei Königgrätz im Juli ist er schnell vorbei. Die Armee braucht kurz viel Eisen und Getreide.",
+    "en": "In June the German War begins. After the battle of Königgrätz in July it is soon over. The army briefly needs a lot of iron and grain."
+   },
+   "effects": [
+    {
+     "kind": "demand",
+     "good": "iron",
+     "value": 0.1,
+     "weeks": 10
+    },
+    {
+     "kind": "demand",
+     "good": "grain",
+     "value": 1.0,
+     "weeks": 10
+    },
+    {
+     "kind": "invest",
+     "value": 0.8,
+     "weeks": 10
+    }
+   ]
+  },
+  {
+   "id": "aktienrecht_1870",
+   "year": 1870,
+   "week": 24,
+   "title": {
+    "de": "Neues Aktienrecht",
+    "en": "New company law"
+   },
+   "text": {
+    "de": "Aktiengesellschaften brauchen keine staatliche Genehmigung mehr. Viele neue Firmen werden gegründet und leihen sich Geld.",
+    "en": "Joint-stock companies no longer need state approval. Many new companies are founded and borrow money."
+   },
+   "effects": [
+    {
+     "kind": "law",
+     "law": "aktienrecht",
+     "option": "frei"
+    }
+   ]
+  },
+  {
+   "id": "war_1870",
+   "year": 1870,
+   "week": 29,
+   "title": {
+    "de": "Krieg mit Frankreich",
+    "en": "War with France"
+   },
+   "text": {
+    "de": "Am 19. Juli erklärt Frankreich Preußen den Krieg. Die Bahnen fahren Truppen an den Rhein, Hütten und Zechen arbeiten für die Armee. Der Export nach Westen bricht ein.",
+    "en": "On 19 July France declares war on Prussia. Trains carry troops to the Rhine, ironworks and mines work for the army. Exports to the west collapse."
+   },
+   "effects": [
+    {
+     "kind": "demand",
+     "good": "iron",
+     "value": 0.2,
+     "weeks": 30
+    },
+    {
+     "kind": "demand",
+     "good": "steel",
+     "value": 0.3,
+     "weeks": 30
+    },
+    {
+     "kind": "demand",
+     "good": "coal",
+     "value": 0.3,
+     "weeks": 30
+    },
+    {
+     "kind": "demand",
+     "good": "grain",
+     "value": 1.0,
+     "weeks": 30
+    },
+    {
+     "kind": "export",
+     "value": 0.7,
+     "weeks": 30
+    }
+   ]
+  },
+  {
+   "id": "reich_1871",
+   "year": 1871,
+   "week": 3,
+   "title": {
+    "de": "Das Deutsche Reich wird gegründet",
+    "en": "The German Empire is founded"
+   },
+   "text": {
+    "de": "Am 18. Januar wird in Versailles der preußische König zum Deutschen Kaiser ausgerufen. Frankreich muss fünf Milliarden Franc zahlen. Viel Geld sucht Anlage: Es beginnt ein Gründerboom.",
+    "en": "On 18 January the King of Prussia is proclaimed German Emperor at Versailles. France must pay five billion francs. Much money looks for investment: a founders' boom begins."
+   },
+   "effects": [
+    {
+     "kind": "invest",
+     "value": 1.4,
+     "weeks": 120
+    }
+   ],
    "choices": [
-    {"label": {"de": "Eine Aktiengesellschaft gründen (Prestige)", "en": "Found a joint-stock company (prestige)"}, "effects": [{"kind": "treasury", "value": 15000}, {"kind": "prestige", "value": 3}]},
-    {"label": {"de": "Vorsichtig bleiben", "en": "Stay cautious"}, "effects": []}]},
-  {"id": "crash_1873", "year": 1873, "week": 19,
-   "title": {"de": "Gründerkrach", "en": "Panic of 1873"},
-   "text": {"de": "Am 9. Mai bricht die Wiener Börse ein, bald auch Berlin. Viele neue Aktiengesellschaften gehen pleite. Es folgen Jahre mit sinkenden Preisen und wenig Neubau.", "en": "On 9 May the Vienna stock exchange crashes, soon Berlin follows. Many new companies go bankrupt. Years of falling prices and little new building follow."},
-   "effects": [{"kind": "invest", "value": 0.45, "weeks": 156}, {"kind": "export", "value": 0.8, "weeks": 156}]},
-  {"id": "dom_1880", "year": 1880, "week": 42,
-   "title": {"de": "Der Kölner Dom ist fertig", "en": "Cologne Cathedral is completed"},
-   "text": {"de": "Am 15. Oktober feiert Köln mit Kaiser Wilhelm I. die Vollendung des Doms nach mehr als 600 Jahren Bauzeit. Mit 157 Metern ist er für kurze Zeit das höchste Bauwerk der Welt.", "en": "On 15 October Cologne celebrates the completion of the cathedral with Emperor William I after more than 600 years. At 157 metres it is briefly the tallest building in the world."},
-   "effects": [{"kind": "prestige", "value": 2}]}
+    {
+     "label": {
+      "de": "Eine Aktiengesellschaft gründen (Prestige)",
+      "en": "Found a joint-stock company (prestige)"
+     },
+     "effects": [
+      {
+       "kind": "treasury",
+       "value": 15000
+      },
+      {
+       "kind": "prestige",
+       "value": 3
+      }
+     ]
+    },
+    {
+     "label": {
+      "de": "Vorsichtig bleiben",
+      "en": "Stay cautious"
+     },
+     "effects": []
+    }
+   ]
+  },
+  {
+   "id": "crash_1873",
+   "year": 1873,
+   "week": 19,
+   "title": {
+    "de": "Gründerkrach",
+    "en": "Panic of 1873"
+   },
+   "text": {
+    "de": "Am 9. Mai bricht die Wiener Börse ein, bald auch Berlin. Viele neue Aktiengesellschaften gehen pleite. Es folgen Jahre mit sinkenden Preisen und wenig Neubau.",
+    "en": "On 9 May the Vienna stock exchange crashes, soon Berlin follows. Many new companies go bankrupt. Years of falling prices and little new building follow."
+   },
+   "effects": [
+    {
+     "kind": "invest",
+     "value": 0.45,
+     "weeks": 156
+    },
+    {
+     "kind": "export",
+     "value": 0.8,
+     "weeks": 156
+    }
+   ]
+  },
+  {
+   "id": "fabrikgesetz_1878",
+   "year": 1878,
+   "week": 27,
+   "title": {
+    "de": "Fabrikinspektion",
+    "en": "Factory inspection"
+   },
+   "text": {
+    "de": "Eine Änderung der Gewerbeordnung macht Fabrikinspektoren zur Pflicht. Sie prüfen Arbeitszeiten und Schutz an den Maschinen.",
+    "en": "An amendment of the trade code makes factory inspectors compulsory. They check working hours and safety at the machines."
+   },
+   "effects": [
+    {
+     "kind": "law",
+     "law": "arbeiterschutz",
+     "option": "fabrikgesetz"
+    }
+   ]
+  },
+  {
+   "id": "schutzzoll_1879",
+   "year": 1879,
+   "week": 28,
+   "title": {
+    "de": "Schutzzölle",
+    "en": "Protective tariffs"
+   },
+   "text": {
+    "de": "Bismarck setzt Zölle auf Eisen und Getreide durch. Hüttenbesitzer und Gutsherren sind zufrieden, Brot und Eisen werden teurer.",
+    "en": "Bismarck pushes through tariffs on iron and grain. Ironmasters and landowners are pleased, bread and iron become more expensive."
+   },
+   "effects": [
+    {
+     "kind": "law",
+     "law": "zoll",
+     "option": "schutzzoll"
+    }
+   ]
+  },
+  {
+   "id": "dom_1880",
+   "year": 1880,
+   "week": 42,
+   "title": {
+    "de": "Der Kölner Dom ist fertig",
+    "en": "Cologne Cathedral is completed"
+   },
+   "text": {
+    "de": "Am 15. Oktober feiert Köln mit Kaiser Wilhelm I. die Vollendung des Doms nach mehr als 600 Jahren Bauzeit. Mit 157 Metern ist er für kurze Zeit das höchste Bauwerk der Welt.",
+    "en": "On 15 October Cologne celebrates the completion of the cathedral with Emperor William I after more than 600 years. At 157 metres it is briefly the tallest building in the world."
+   },
+   "effects": [
+    {
+     "kind": "prestige",
+     "value": 2
+    }
+   ]
+  }
  ]
 }

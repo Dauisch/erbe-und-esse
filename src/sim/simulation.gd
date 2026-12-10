@@ -87,6 +87,8 @@ func apply_command(cmd: Dictionary) -> bool:
 			return _cmd_repay(float(cmd["amount"]))
 		"landmark":
 			return _cmd_landmark(String(cmd["id"]), String(cmd["region"]))
+		"lobby":
+			return _cmd_lobby(String(cmd["law"]), String(cmd["option"]))
 		"event_choice":
 			return _cmd_event_choice(String(cmd["id"]), int(cmd["choice"]))
 		"add_tech":
@@ -405,6 +407,100 @@ func _build_landmarks() -> void:
 		state.family_news.append({"key": "landmark", "name": l["id"], "year": state.year})
 
 
+# ---------------------------------------------------------------- Politik
+
+func _law_effects() -> Array:
+	var out := []
+	for law in data.laws:
+		var cur: String = state.laws.get(law["id"], law["start"])
+		for o in law["options"]:
+			if o["id"] == cur:
+				out.append(o["effects"])
+	return out
+
+
+func law_factor(key: String) -> float:
+	var f := 1.0
+	for e in _law_effects():
+		f *= float(e.get(key, 1.0))
+	return f
+
+
+func law_sum(key: String) -> float:
+	var v := 0.0
+	for e in _law_effects():
+		v += float(e.get(key, 0.0))
+	return v
+
+
+func law_import(good: String) -> float:
+	var f := 1.0
+	for e in _law_effects():
+		if e.has("import_factor") and e.get("goods", []).has(good):
+			f *= float(e["import_factor"])
+	return f
+
+
+func law_category(cat: String) -> float:
+	var f := 1.0
+	for e in _law_effects():
+		if e.get("category", "") == cat:
+			f *= float(e.get("productivity", 1.0))
+	return f
+
+
+## Einfluss der Interessengruppen (Summe 1): nach Arbeitsplätzen, Arbeiter erst mit dem Reichstagswahlrecht 1867 stark
+func group_strength() -> Dictionary:
+	var ind := 0.0
+	var agr := 0.0
+	for rid in state.region_ids:
+		for b in state.regions[rid]["buildings"]:
+			var w: float = float(_stage(b)["workers"]) * b["level"]
+			var cat: String = data.buildings[b["type"]]["category"]
+			if cat == "agriculture":
+				agr += w
+			elif cat == "industry" or cat == "extraction":
+				ind += w
+	var tot := maxf(1.0, ind + agr)
+	var g := {"industrielle": 0.2 + ind / tot, "grundbesitzer": 0.2 + agr / tot * 1.2, "arbeiter": ind / tot * (1.0 if state.year >= 1867 else 0.3)}
+	var sum := 0.0
+	for k in g:
+		sum += g[k]
+	for k in g:
+		g[k] /= sum
+	return g
+
+
+func law_support(law_id: String, option_id: String) -> float:
+	var g := group_strength()
+	var v := 0.0
+	for law in data.laws:
+		if law["id"] != law_id:
+			continue
+		for o in law["options"]:
+			if o["id"] == option_id:
+				for k in g:
+					v += g[k] * (float(o["stance"].get(k, 0.0)) + 1.0) / 2.0
+	return v + minf(0.15, state.prestige / 400.0)
+
+
+const LOBBY_PRESTIGE := 10.0
+const LOBBY_COST := 5000.0
+
+
+func can_lobby(law_id: String, option_id: String) -> bool:
+	return state.laws.get(law_id, "") != option_id and state.prestige >= LOBBY_PRESTIGE and state.treasury >= LOBBY_COST and law_support(law_id, option_id) >= 0.5
+
+
+func _cmd_lobby(law_id: String, option_id: String) -> bool:
+	if not can_lobby(law_id, option_id):
+		return false
+	state.prestige -= LOBBY_PRESTIGE
+	state.treasury -= LOBBY_COST
+	state.laws[law_id] = option_id
+	return true
+
+
 # ---------------------------------------------------------------- Ereignisse
 
 ## Produkt aller aktiven Faktoren einer Art (harvest, export, invest); good optional
@@ -450,6 +546,8 @@ func _apply_effects(list: Array) -> void:
 				state.treasury += float(e["value"])
 			"prestige":
 				state.prestige += float(e["value"])
+			"law":
+				state.laws[e["law"]] = e["option"]
 			_:
 				var copy: Dictionary = e.duplicate()
 				copy["weeks"] = int(e.get("weeks", 1))
@@ -507,7 +605,7 @@ func tick() -> void:
 			mult *= float(r.get("bonus", {}).get(b["type"], 1.0))
 			if def["category"] == "agriculture":
 				mult *= effect_factor("harvest")
-			mult *= float(r.get("productivity", 1.0))
+			mult *= float(r.get("productivity", 1.0)) * law_category(def["category"])
 			plans.append({"region": rid, "b": b, "stage": stage, "mult": mult})
 			for g in stage["inputs"]:
 				pot_demand[g] += float(stage["inputs"][g]) * mult
@@ -543,7 +641,7 @@ func tick() -> void:
 	# 3. Wie viel Input bekommt jeder Betrieb? Händler decken einen Teil der Lücke von außen.
 	var fill := {}
 	for g in data.good_ids:
-		var imp := maxf(0.0, pot_demand[g] - pot_supply[g]) * IMPORT_SHARE
+		var imp := maxf(0.0, pot_demand[g] - pot_supply[g]) * IMPORT_SHARE * law_import(g)
 		fill[g] = 1.0 if pot_demand[g] <= 0.0 else minf(1.0, (pot_supply[g] + imp) / pot_demand[g])
 
 	# 4. Tatsächliche Produktion und Gewinne
@@ -599,7 +697,7 @@ func tick() -> void:
 		state.demand[g] = demand[g]
 		if data.is_local(g):
 			continue
-		var imp := maxf(0.0, demand[g] - supply[g]) * IMPORT_SHARE
+		var imp := maxf(0.0, demand[g] - supply[g]) * IMPORT_SHARE * law_import(g)
 		var exp := minf(maxf(0.0, supply[g] - demand[g]) * float(data.goods[g].get("export_share", EXPORT_SHARE)), demand[g] * float(data.goods[g].get("export_cap", 0.15)))
 		exp *= effect_factor("export", g)
 		var ratio := PRICE_MAX if supply[g] + imp <= 0.0 else clampf((demand[g] + exp) / (supply[g] + imp), PRICE_MIN, PRICE_MAX)
@@ -673,7 +771,7 @@ func expected_profit(region_id: String, building_id: String, stage_i: int) -> fl
 
 ## Löhne folgen dem Preisniveau (Warenkorb), damit Deflation nicht alle Betriebe ruiniert
 func wage() -> float:
-	return WAGE * state.price_index
+	return WAGE * state.price_index * law_factor("wage")
 
 
 func _invest() -> void:
@@ -690,9 +788,9 @@ func _invest() -> void:
 		# Firmen dürfen Kredit aufnehmen (Banken wie Schaaffhausen, ab 1848 Aktienbanken)
 		var credit := 0.0
 		if inv != "others":
-			credit = maxf(0.0, COMPANY_LOAN_BASE + company_assets(inv) * LOAN_COLLATERAL - float(state.companies[inv].get("debt", 0.0)))
+			credit = maxf(0.0, COMPANY_LOAN_BASE * law_factor("loan_factor") + company_assets(inv) * LOAN_COLLATERAL - float(state.companies[inv].get("debt", 0.0)))
 		cash += credit
-		var min_roi := MIN_ROI / maxf(0.1, effect_factor("invest"))
+		var min_roi := MIN_ROI / maxf(0.1, effect_factor("invest") * law_factor("invest"))
 		var focus: Array = [] if inv == "others" else state.companies[inv]["focus"]
 		# a) Verlustbetriebe schließen eine Ebene, gute werden modernisiert
 		for rid in state.region_ids:
@@ -846,7 +944,7 @@ func _update_region(rid: String, supply: Dictionary, demand: Dictionary) -> void
 	r["food_fill"] = tier1 / maxf(1, count)
 	var basic := minf(r["food_fill"], 0.5 + 0.5 * r["water_fill"])
 	var rate := GROWTH_GOOD if basic >= 0.9 else lerpf(GROWTH_WORST, GROWTH_GOOD, clampf((basic - 0.5) / 0.4, 0.0, 1.0))
-	rate += (effect_sum("growth") + float(r.get("growth_bonus", 0.0))) / 52.0
+	rate += (effect_sum("growth") + float(r.get("growth_bonus", 0.0)) + law_sum("growth")) / 52.0
 	var before: float = r["pop"]
 	r["pop"] = maxf(100.0, r["pop"] * (1.0 + rate))
 	r["basic"] = basic

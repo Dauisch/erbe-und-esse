@@ -33,6 +33,7 @@ var _fam_title: Label
 var _prestige: Label
 var _dialog: PanelContainer
 var _dialog_id := ""
+var _politics: PanelContainer
 var _selected := "koeln"
 
 
@@ -124,6 +125,9 @@ func _top_bar() -> Control:
 		b.pressed.connect(Game.set_speed.bind(i))
 		_speed_buttons.append(b)
 		bar.add_child(b)
+	var pol := _small_button(tr("UI_POLITICS"))
+	pol.pressed.connect(_toggle_politics)
+	bar.add_child(pol)
 	var save := _small_button(tr("UI_SAVE"))
 	save.pressed.connect(func(): _flash(tr("UI_SAVED") if Game.save_game() else "Fehler"))
 	bar.add_child(save)
@@ -295,6 +299,67 @@ func _check_dialog() -> void:
 		b.pressed.connect(_command.bind({"type": "event_choice", "id": _dialog_id, "choice": i}))
 		box.add_child(b)
 	_dialog.position = (get_viewport_rect().size - Vector2(620, 320)) / 2
+
+
+func _toggle_politics() -> void:
+	if _politics != null:
+		_politics.queue_free()
+		_politics = null
+		return
+	_politics = PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = PAPER
+	sb.border_color = RED
+	sb.set_border_width_all(3)
+	sb.set_corner_radius_all(8)
+	sb.set_content_margin_all(20)
+	_politics.add_theme_stylebox_override("panel", sb)
+	_politics.position = Vector2(260, 80)
+	_politics.custom_minimum_size = Vector2(1080, 0)
+	add_child(_politics)
+	_fill_politics()
+
+
+func _fill_politics() -> void:
+	if _politics == null:
+		return
+	for c in _politics.get_children():
+		_politics.remove_child(c)
+		c.queue_free()
+	var sim = Game.sim
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 8)
+	_politics.add_child(box)
+	var head := HBoxContainer.new()
+	box.add_child(head)
+	var t := _label(tr("UI_POLITICS"), 26, RED)
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(t)
+	var close := _small_button(tr("UI_CLOSE_PANEL"))
+	close.pressed.connect(_toggle_politics)
+	head.add_child(close)
+	box.add_child(_label(tr("UI_GROUPS"), 20, RED))
+	var gs: Dictionary = sim.group_strength()
+	var gl := []
+	for k in gs:
+		gl.append("%s %d %%" % [tr("GROUP_" + String(k).to_upper()), int(gs[k] * 100)])
+	box.add_child(_label("%s: %s" % [tr("UI_STRENGTH"), "   ".join(gl)], 16))
+	box.add_child(_label(tr("UI_LAWS"), 20, RED))
+	var grid := _grid(box, 4)
+	for law in sim.data.laws:
+		var cur: String = sim.state.laws.get(law["id"], law["start"])
+		for i in law["options"].size():
+			var o: Dictionary = law["options"][i]
+			grid.add_child(_label(tr("LAW_" + String(law["id"]).to_upper()) if i == 0 else "", 16, RED))
+			grid.add_child(_label(tr("OPT_" + String(o["id"]).to_upper()), 16, GREEN if o["id"] == cur else INK))
+			grid.add_child(_label("%s %d %%" % [tr("UI_SUPPORT"), int(sim.law_support(law["id"], o["id"]) * 100)], 15))
+			if o["id"] == cur:
+				grid.add_child(_label(tr("UI_CURRENT"), 15, GREEN))
+			else:
+				var b := _small_button(tr("UI_LOBBY"))
+				b.disabled = not sim.can_lobby(law["id"], o["id"])
+				b.pressed.connect(func(): _command({"type": "lobby", "law": law["id"], "option": o["id"]}); _fill_politics())
+				grid.add_child(b)
 
 
 func _refresh_regions() -> void:
