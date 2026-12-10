@@ -16,7 +16,7 @@ var selected := ""
 
 
 func _ready() -> void:
-	custom_minimum_size = Vector2(210, 230)
+	custom_minimum_size = Vector2(210, 280)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
 
@@ -35,6 +35,12 @@ func _draw() -> void:
 		draw_polyline(pts, WATER, river[1], true)
 	var s = Game.sim.state
 	var font := get_theme_default_font()
+	var taken: Array[Rect2] = []
+	for rid in s.region_ids:
+		var r0: Dictionary = s.regions[rid]
+		var c0 := _pos(_rpos(r0))
+		var rr := clampf(sqrt(r0["pop"]) / 28.0, 4.0, 16.0)
+		taken.append(Rect2(c0 - Vector2(rr, rr), Vector2(rr, rr) * 2))
 	for rid in s.region_ids:
 		var r: Dictionary = s.regions[rid]
 		var p := _pos(_rpos(r))
@@ -44,7 +50,25 @@ func _draw() -> void:
 		draw_circle(p, rad, col)
 		if rid == selected:
 			draw_arc(p, rad + 3, 0, TAU, 24, INK, 2.0)
-		draw_string(font, p + Vector2(rad + 2, 4), tr("REGION_" + rid.to_upper()), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, INK)
+		var name := tr("REGION_" + rid.to_upper())
+		var ts := font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 11)
+		## Beschriftung dorthin, wo sie nichts überdeckt: rechts, links, oben, unten
+		var tries: Array[Vector2] = [Vector2(rad + 2, -ts.y / 2), Vector2(-rad - 2 - ts.x, -ts.y / 2), Vector2(-ts.x / 2, -rad - 3 - ts.y), Vector2(-ts.x / 2, rad + 3), Vector2(rad, -rad - ts.y), Vector2(rad, rad), Vector2(-rad - ts.x, -rad - ts.y), Vector2(-rad - ts.x, rad)]
+		## die Stelle mit der kleinsten Überdeckung
+		var at := tries[0]
+		var best_cost := INF
+		var me: int = s.region_ids.find(rid)
+		for t in tries:
+			var box := Rect2(p + t, ts)
+			var cost := 0.0 if Rect2(Vector2.ZERO, size).encloses(box) else 1000.0
+			for oi in taken.size():
+				if oi != me and taken[oi].intersects(box):
+					cost += taken[oi].intersection(box).get_area()
+			if cost < best_cost - 0.5:
+				best_cost = cost
+				at = t
+		taken.append(Rect2(p + at, ts))
+		draw_string(font, p + at + Vector2(0, ts.y * 0.75), name, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, INK)
 
 
 func _gui_input(e: InputEvent) -> void:

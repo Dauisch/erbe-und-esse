@@ -104,7 +104,7 @@ func _ready() -> void:
 
 func _top_bar() -> Control:
 	var bar := HBoxContainer.new()
-	bar.add_theme_constant_override("separation", 10)
+	bar.add_theme_constant_override("separation", 7)
 	bar.add_child(_label(tr("GAME_TITLE"), 22, RED))
 	_date = _label("", 18)
 	_money = _label("", 15)
@@ -120,8 +120,9 @@ func _top_bar() -> Control:
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.add_child(spacer)
 	for i in range(Game.SECONDS_PER_WEEK.size()):
-		var b := _button("❚❚" if i == 0 else "▶".repeat(i))
+		var b := _button("❚❚" if i == 0 else "▶%d" % i)
 		b.custom_minimum_size.x = 44
+		b.add_theme_font_size_override("font_size", 15)
 		b.pressed.connect(Game.set_speed.bind(i))
 		_speed_buttons.append(b)
 		bar.add_child(b)
@@ -603,7 +604,7 @@ func _button(text: String) -> Button:
 func _small_button(text: String) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.custom_minimum_size = Vector2(80, 44)
+	b.custom_minimum_size = Vector2(64, 44)
 	b.add_theme_font_size_override("font_size", 15)
 	return b
 
@@ -624,3 +625,5 @@ func screenshot_setup(args: Array) -> void:
 	if args.size() > 1:
 		_selected = String(args[1])
 	_refresh()
+	if args.size() > 2 and String(args[2]) == "politik":
+		_toggle_politics()
