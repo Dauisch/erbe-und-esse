@@ -1,5 +1,5 @@
 {
- "_doc": "Betriebe. Mengen pro Woche bei voller Stufe 1 Ebene (level). workers = benötigte Arbeiter. fertility: welches Fruchtbarkeits-Feld der Region die Ausbeute multipliziert (0-10, 5 = normal). deposit: benötigte Lagerstätte. Kalibrierung Phase 1: bei Grundpreisen hat Stufe 0 etwa 10-20 % Gewinnspanne, spätere Stufen mehr.",
+ "_doc": "Betriebe. Mengen pro Woche bei voller Stufe 1 Ebene (level). workers = benötigte Arbeiter. fertility: welches Fruchtbarkeits-Feld der Region die Ausbeute multipliziert (0-10, 5 = normal). deposit: benötigte Lagerstätte. Kalibrierung Phase 1: bei Grundpreisen hat Stufe 0 etwa 10-20 % Gewinnspanne, spätere Stufen mehr. prefers: Lagerstätte, die den Standort attraktiver macht (keine Pflicht).",
  "buildings": [
   {
    "id": "grain_farm",
@@ -296,7 +296,8 @@
       "iron": 30
      }
     }
-   ]
+   ],
+   "prefers": "coal"
   },
   {
    "id": "smithy",
@@ -449,6 +450,117 @@
      }
     }
    ]
+  },
+  {
+   "id": "steelworks",
+   "category": "industry",
+   "stages": [
+    {
+     "id": "puddling",
+     "tech": null,
+     "workers": 80,
+     "inputs": {
+      "iron": 12,
+      "coal": 8
+     },
+     "outputs": {
+      "steel": 12
+     }
+    },
+    {
+     "id": "bessemer",
+     "tech": "bessemer",
+     "workers": 90,
+     "inputs": {
+      "iron": 24,
+      "coal": 10
+     },
+     "outputs": {
+      "steel": 30
+     }
+    }
+   ],
+   "prefers": "coal"
+  },
+  {
+   "id": "machine_works",
+   "category": "industry",
+   "stages": [
+    {
+     "id": "workshop",
+     "tech": null,
+     "workers": 60,
+     "inputs": {
+      "iron": 6,
+      "tools": 1,
+      "coal": 3
+     },
+     "outputs": {
+      "machines": 5.5
+     }
+    },
+    {
+     "id": "steel",
+     "tech": "bessemer",
+     "workers": 70,
+     "inputs": {
+      "steel": 6,
+      "coal": 4
+     },
+     "outputs": {
+      "machines": 9
+     }
+    }
+   ]
+  },
+  {
+   "id": "dyehouse",
+   "category": "industry",
+   "stages": [
+    {
+     "id": "madder",
+     "tech": null,
+     "workers": 60,
+     "inputs": {
+      "cloth": 20,
+      "fuel_wood": 4
+     },
+     "outputs": {
+      "dyed_cloth": 18
+     }
+    },
+    {
+     "id": "aniline",
+     "tech": "aniline_dyes",
+     "workers": 60,
+     "inputs": {
+      "cloth": 40,
+      "dyes": 1,
+      "coal": 3
+     },
+     "outputs": {
+      "dyed_cloth": 38
+     }
+    }
+   ]
+  },
+  {
+   "id": "chemical_works",
+   "category": "industry",
+   "stages": [
+    {
+     "id": "tar",
+     "tech": "aniline_dyes",
+     "workers": 30,
+     "inputs": {
+      "coal": 10
+     },
+     "outputs": {
+      "dyes": 5
+     }
+    }
+   ],
+   "prefers": "coal"
   }
  ]
 }

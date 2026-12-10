@@ -22,6 +22,8 @@ const MAX_BUILDS := 3             # Neubauten je Investor und Monat
 const MIN_PRICE_TO_BUILD := 0.95  # neu gebaut wird nur, wenn das Gut nicht schon im Überfluss da ist
 const SERVICE_SHARE := 0.08       # Dienstleistungs-Stellen je Einwohner (Handwerk, Handel, Dienstboten)
 const HOME_BONUS := 1.2           # Firmen bauen lieber in ihrer Heimatregion
+const CLUSTER_PER_LEVEL := 0.02  # je Ebene gleicher Art in der Region
+const CLUSTER_MAX := 0.6
 const CAPITAL_CAP := 300000.0     # mehr legen kleine Besitzer nicht an
 const IMPORT_SHARE := 0.6         # Anteil einer Lücke, den Händler von außen decken
 const EXPORT_SHARE := 0.6         # Anteil eines Überschusses, der nach außen verkauft wird
@@ -412,6 +414,7 @@ func _invest() -> void:
 					# Gewerbe ohne Boden oder Lagerstätte geht dorthin, wo viele Arbeit suchen
 					if not def.has("fertility") and not def.has("deposit"):
 						roi *= 2.0 - minf(1.0, float(r.get("employment", 1.0)))
+					roi *= _site_factor(rid, bid)
 					if inv != "others" and state.companies[inv]["region"] == rid:
 						roi *= HOME_BONUS
 					if roi > best_roi and cash >= build_cost(bid):
@@ -459,6 +462,21 @@ func _migrate() -> void:
 		var add: float = (inflow + moved) * weights[rid] / wsum
 		r["pop"] += add
 		_order_materials(HOUSING_MATERIALS, add)
+
+
+## Standortvorteil: Rohstoffnähe (prefers) und Ballung (gleiche Betriebe ziehen Fachkräfte und Zulieferer an).
+func _site_factor(rid: String, bid: String) -> float:
+	var r: Dictionary = state.regions[rid]
+	var def: Dictionary = data.buildings[bid]
+	var f := 1.0
+	if def.has("prefers"):
+		f *= 1.3 if float(r["deposits"].get(def["prefers"], 0)) > 0.0 else 0.6
+	var same := 0
+	for b in r["buildings"]:
+		if b["type"] == bid:
+			same += b["level"]
+	f *= 1.0 + minf(CLUSTER_MAX, CLUSTER_PER_LEVEL * same)
+	return f
 
 
 func _main_output(building_id: String) -> String:

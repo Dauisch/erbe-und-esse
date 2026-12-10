@@ -71,6 +71,11 @@
    "tier": 2,
    "amount": 1.0,
    "note": "Hausbrand: Kohle ersetzt nach und nach Brennholz"
+  },
+  {
+   "good": "dyed_cloth",
+   "tier": 2,
+   "amount": 0.3
   }
  ]
 }

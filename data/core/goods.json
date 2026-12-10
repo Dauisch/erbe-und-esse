@@ -111,7 +111,7 @@
    "id": "cloth",
    "category": "intermediate",
    "base_price": 22,
-   "export_cap": 12.0,
+   "export_cap": 6.0,
    "export_share": 0.95
   },
   {
@@ -138,6 +138,34 @@
    "id": "sugar",
    "category": "luxury",
    "base_price": 30
+  },
+  {
+   "id": "steel",
+   "category": "intermediate",
+   "base_price": 60,
+   "export_cap": 2.0,
+   "export_share": 0.85
+  },
+  {
+   "id": "machines",
+   "category": "intermediate",
+   "base_price": 80,
+   "export_cap": 0.3,
+   "export_share": 0.7
+  },
+  {
+   "id": "dyes",
+   "category": "intermediate",
+   "base_price": 45,
+   "export_cap": 3.0,
+   "export_share": 0.9
+  },
+  {
+   "id": "dyed_cloth",
+   "category": "intermediate",
+   "base_price": 34,
+   "export_cap": 12.0,
+   "export_share": 0.95
   }
  ]
 }

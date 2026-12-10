@@ -5,7 +5,32 @@ Der Lauf spielt 1836 bis 1880 ohne Spieler und vergleicht mit den echten Einwohn
 
 ![Balance](balance_1836_1880.png)
 
-## Stand 10.12.2026, zweiter Lauf
+## Stand 10.12.2026, dritter Lauf (Stahl, Maschinen, Färberei, Teerfarben)
+
+| Stadt | 1836 | Simulation 1880 | echt 1880 | Treffer |
+| --- | ---: | ---: | ---: | ---: |
+| Köln | 70.600 | 142.521 | 144.772 | 98 % |
+| Düsseldorf | 24.800 | 85.254 | 95.458 | 89 % |
+| Duisburg | 7.010 | 40.703 | 41.249 | 99 % |
+| Essen | 5.740 | 48.805 | 56.944 | 86 % |
+| Bochum | 3.550 | 33.829 | 33.440 | 101 % |
+| Dortmund | 6.690 | 43.065 | 66.544 | 65 % |
+| Elberfeld + Barmen | 57.500 | 134.516 | 189.479 | 71 % |
+| Bonn | 13.380 | 35.666 | 31.500 | 113 % |
+| Münster | 22.600 | 40.981 | 40.434 | 101 % |
+
+Neu in diesem Lauf:
+- Güter **Stahl** (Puddeln, ab 1862 Bessemer), **Maschinen**, **Teerfarben** (ab 1863, Bayer) und **gefärbtes Tuch** (Krapp, dann Anilin).
+- **Standortfaktor:** Stahl-, Eisen- und Chemiewerke bevorzugen Kohle (`prefers`), gleiche Betriebe ziehen sich an (Ballung bis +60 %).
+- Bonn, Münster und Soest haben für Industrie einen Malus (0,75), Münster weniger Verwaltung.
+
+Noch offen:
+1. Dortmund (65 %) und Elberfeld (71 %): Hoesch 1871, Union, Bandweberei, Barmer Maschinenbau fehlen noch als eigene Treiber.
+2. Krupp wächst nicht (bleibt bei 1 Ebene, zu wenig Kasse). Historisch ab 1850 riesig. Braucht Kredite/Bankensystem oder Staatsaufträge (Kanonen, Schienen).
+3. Haniel hortet über 14 Mio. Taler. Firmenkasse braucht eine Obergrenze oder Anlage in Aktien/Banken.
+4. Stahlpreis vor 1862 niedrig, weil fast keine Nachfrage nach Puddelstahl.
+
+## Früher: zweiter Lauf
 
 | Stadt | 1836 | Simulation 1880 | echt 1880 | Treffer |
 | --- | ---: | ---: | ---: | ---: |

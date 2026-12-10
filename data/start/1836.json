@@ -248,6 +248,16 @@
     "livestock_farm",
     0,
     3
+   ],
+   [
+    "dyehouse",
+    0,
+    8
+   ],
+   [
+    "machine_works",
+    0,
+    1
    ]
   ],
   "duisburg": [
@@ -303,6 +313,11 @@
     "logging_camp",
     0,
     1
+   ],
+   [
+    "steelworks",
+    0,
+    1
    ]
   ],
   "bochum": [
@@ -345,6 +360,11 @@
    ],
    [
     "logging_camp",
+    0,
+    1
+   ],
+   [
+    "steelworks",
     0,
     1
    ]
@@ -473,11 +493,15 @@
    "id": "krupp",
    "name": "Fried. Krupp",
    "region": "essen",
-   "cash": 15000,
+   "cash": 28000,
    "focus": [
     "industry"
    ],
    "owns": [
+    [
+     "essen",
+     "steelworks"
+    ],
     [
      "essen",
      "smithy"
