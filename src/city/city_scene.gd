@@ -7,6 +7,7 @@ const CityLayout := preload("res://src/city/city_layout.gd")
 const CityView := preload("res://src/city/city_view.gd")
 ## Besonderheiten je Stadt (später in die Kartendaten)
 const CITY_OPTS := {"koeln": {"cathedral": true, "bridge_town": true}}
+const INDUSTRY := ["weaver", "ironworks", "steelworks", "machine_works", "chemical_works", "dyehouse", "sawmill", "brickworks"]
 const PAPER := Color("efe4cc")
 const INK := Color("2b2118")
 const RED := Color("8c2d1f")
@@ -114,13 +115,35 @@ func _build_ui() -> void:
 func _rebuild() -> void:
 	if _view != null:
 		_view.queue_free()
-	var layout = CityLayout.build(year, view_pop, CITY_OPTS.get(region, {}))
+	var layout = CityLayout.build(year, view_pop, city_opts())
 	_view = CityView.new()
 	_view.build(layout)
 	_world.add_child(_view)
 	_title.text = "%s %d · %d %s" % [tr("REGION_" + region.to_upper()), year, layout.count, tr("UI_HOUSES")]
 	_info.text = tr("UI_CITY_HELP")
 	_update_cam()
+
+
+## Was die Stadt zeigt, folgt der Wirtschaft der Region: Zechen, Fabriken, Bahn, Fluss
+func city_opts() -> Dictionary:
+	var o: Dictionary = CITY_OPTS.get(region, {}).duplicate()
+	o["cathedral"] = o.get("cathedral", false)
+	var g = get_node_or_null("/root/Game")
+	if g == null:
+		return o
+	var r: Dictionary = g.sim.state.regions[region]
+	o["river"] = "big" if r["river"] else "small"
+	var mines := 0
+	var ind := 0
+	for b in r["buildings"]:
+		if b["type"] == "coal_mine" or b["type"] == "iron_mine":
+			mines += b["level"]
+		elif b["type"] in INDUSTRY:
+			ind += b["level"]
+	o["mine"] = mines > 0
+	o["factories"] = clampi(ind / 25, 0, 4) if year >= 1880 else clampi(ind / 40, 0, 2)
+	o["rail"] = year >= 1880 or g.sim.state.techs.has("railway")
+	return o
 
 
 func _update_cam() -> void:
@@ -213,6 +236,8 @@ func screenshot_setup(args: Array) -> void:
 		_dist = float(args[2])
 	if args.size() > 3:
 		_pitch = float(args[3])
+	if args.size() > 4:
+		region = String(args[4])
 	_rebuild()
 
 

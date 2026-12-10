@@ -137,9 +137,13 @@ func build(p_layout) -> void:
 	var flat := Transform3D()
 	var w: float = CityLayout.W
 	bx(flat, 2 * w + 40, 0.05, 2 * w + 40, Color("7d9a55"), 0, -0.11, 0)
-	bx(flat, 2 * w + 40, 0.05, CityLayout.RIVER_HALF * 2, Color("3f6f8f"), 0, -0.07, CityLayout.RIVER_Z)
-	bx(flat, 2 * w + 40, 0.05, 2, Color("cdbb8a"), 0, -0.09, -23.8)
-	bx(flat, 2 * w + 40, 0.05, 2, Color("cdbb8a"), 0, -0.09, -38.2)
+	if layout.river == "big":
+		bx(flat, 2 * w + 40, 0.05, CityLayout.RIVER_HALF * 2, Color("3f6f8f"), 0, -0.07, CityLayout.RIVER_Z)
+		bx(flat, 2 * w + 40, 0.05, 2, Color("cdbb8a"), 0, -0.09, -23.8)
+		bx(flat, 2 * w + 40, 0.05, 2, Color("cdbb8a"), 0, -0.09, -38.2)
+	else:
+		bx(flat, 2 * w + 40, 0.05, 4, Color("4a7a96"), 0, -0.07, -26)
+		bx(flat, 2 * w + 40, 0.05, 1, Color("8fa86a"), 0, -0.09, -23.6)
 	for s in layout.roads:
 		var r: Array = layout.seg_rect(s)
 		var length := Vector2(s.x1 - s.x0, s.z1 - s.z0).length()
@@ -373,7 +377,11 @@ func special(s: Dictionary) -> void:
 				roof(tr, 5, 2, 7.4, Color("5c4430"), 0, 3, 0, PI / 2)
 				_part("cyl", tr, Vector3(3.4, 0.6, 3.4), C.wood, Vector3(0, 1.4, -3.2), 0.0)
 		"bridge":
-			if late:
+			if s.get("small", false):
+				bx(tr, 5, 0.6, 7, Color("8f877a"), 0, 0.3, 0)
+				bx(tr, 0.3, 0.8, 7, Color("8f877a"), -2.4, 0.9, 0)
+				bx(tr, 0.3, 0.8, 7, Color("8f877a"), 2.4, 0.9, 0)
+			elif late:
 				bx(tr, 6, 0.5, 17, Color("3a3f46"), 0, 1.6, 0)
 				for z in [-4.5, 4.5]:
 					bx(tr, 2.2, 1.6, 3, Color("8f877a"), 0, 0, z)

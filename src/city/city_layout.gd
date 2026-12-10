@@ -18,6 +18,7 @@ var late := false
 var M := Vector2(-4, -3)       # Marktplatz
 var Rw := 44.0                 # Radius der Altstadt (Mauer bzw. Ring)
 var segs: Array = []
+var river := "big"            # big (Rhein), small (Wupper, Ruhr, Bach)
 
 # Ergebnis
 var roads: Array = []          # {x0,z0,x1,z1,k}
@@ -264,8 +265,10 @@ func generate(year: int, pop: int, p_rr: float, opts: Dictionary) -> void:
 	if opts.get("cathedral", true):
 		specials.append({"type": "dom", "x": 16.0, "z": -12.0, "ry": 0.0, "late": late})
 		take_rect(4, -20, 30, -6)
-	specials.append({"type": "harbour", "x": -47.0, "z": -16.0, "ry": 0.0, "late": late})
-	take_rect(-80, -19.6, -14, -12)
+	river = opts.get("river", "big")
+	if river == "big":
+		specials.append({"type": "harbour", "x": -47.0, "z": -16.0, "ry": 0.0, "late": late})
+		take_rect(-80, -19.6, -14, -12)
 	specials.append({"type": "sawmill", "x": 48.0, "z": -15.0, "ry": 0.0, "late": late})
 	if late:
 		take_rect(37, -19.6, 59, -11)
@@ -299,7 +302,7 @@ func generate(year: int, pop: int, p_rr: float, opts: Dictionary) -> void:
 			line(M.x, M.y, (k * 25 + 8) * D2, Rw + 4, Rr, "outer")
 	for s in _connected(segs):
 		_lay_road(s)
-	specials.append({"type": "bridge", "x": M.x, "z": RIVER_Z, "ry": 0.0, "late": late})
+	specials.append({"type": "bridge", "x": M.x, "z": RIVER_Z if river == "big" else -26.0, "ry": 0.0, "late": late, "small": river != "big"})
 	# Mauer mit Toren (1836) bzw. Ring mit Torburgen und Bäumen (1880)
 	var wall_r := Rw + (6.5 if late else 4.0)
 	var te := asin(maxf(-1.0, (-18.5 - M.y) / wall_r))
@@ -327,40 +330,45 @@ func generate(year: int, pop: int, p_rr: float, opts: Dictionary) -> void:
 				var a := atan2(s.z1 - s.z0, s.x1 - s.x0)
 				for off in [-2.8, 2.8]:
 					trees.append({"x": (s.x0 + s.x1) / 2 - sin(a) * off, "z": (s.z0 + s.z1) / 2 + cos(a) * off, "s": 1.0})
-	# 3. Bahn und Industrie (1880), Fabrik (1836)
+	# 3. Bahn und Industrie: was die Region wirklich hat (opts), sonst Standard nach Jahr
 	var colony_cap := 0
 	var colony_n := 0
-	if late:
-		var rz := M.y + Rr + 12
+	var has_rail: bool = opts.get("rail", late)
+	var has_mine: bool = opts.get("mine", late)
+	var n_fact: int = int(opts.get("factories", 1))
+	var rz := M.y + Rr + 12
+	if has_rail:
 		take_rect(-W, rz - 2, W, rz + 2)
 		specials.append({"type": "rail", "x": 0.0, "z": rz, "ry": 0.0, "late": late})
 		var big := pop >= 10000
 		var q: Variant = place_free(32 if big else 16, 8 if big else 10, M.x + 14, rz - 6 if big else rz - 7, 40)
 		if q != null:
 			specials.append({"type": "station", "x": q.x, "z": q.y + 2.2, "ry": 0.0, "big": big})
-		q = place_free(26, 20, Rr + 10, rz - 18, 50)
-		if q != null:
-			specials.append({"type": "factory", "x": q.x, "z": q.y, "ry": 0.0, "late": true})
-		q = place_free(16, 12, Rr + 12, M.y + 10, 50)
+	for i in n_fact:
+		var fq: Variant = place_free(26, 20, Rr + 10 + i * 30, rz - 18, 60) if late else place_free(22, 12, Rw + 18 + i * 26, M.y + 8 + i * 14, 60)
+		if fq != null:
+			specials.append({"type": "factory", "x": fq.x, "z": fq.y, "ry": 0.0, "late": late})
+	if has_mine:
+		var q: Variant = place_free(16, 12, Rr + 12, M.y + 10, 50)
 		var zq := Vector2(Rr + 12, M.y + 10)
 		if q != null:
 			specials.append({"type": "mine", "x": q.x, "z": q.y, "ry": 0.0})
 			zq = q
-		colony_n = mini(10, maxi(4, roundi(pop / 1500.0)))
-		var cq: Variant = place_free(colony_n * 5, 16, zq.x, zq.y + 18, 60)
-		if cq != null:
-			specials.append({"type": "colony", "x": cq.x, "z": cq.y, "ry": 0.0, "n": colony_n})
-			colony_cap = colony_n * CAP.colony
-		else:
-			colony_n = 0
-		for e in [["gasworks", 18, 14, Rr + 8, M.y + Rr * 0.6, 50], ["watertower", 8, 8, M.x - Rw * 0.6, M.y + Rw * 0.7, 30], ["slaughterhouse", 26, 20, -Rr - 14, M.y + Rr * 0.5, 60]]:
-			q = place_free(e[1], e[2], e[3], e[4], e[5])
+		if late:
+			colony_n = mini(10, maxi(4, roundi(pop / 1500.0)))
+			var cq: Variant = place_free(colony_n * 5, 16, zq.x, zq.y + 18, 60)
+			if cq != null:
+				specials.append({"type": "colony", "x": cq.x, "z": cq.y, "ry": 0.0, "n": colony_n})
+				colony_cap = colony_n * CAP.colony
+			else:
+				colony_n = 0
+	if late:
+		for e in [["gasworks", 18, 14, Rr + 8, M.y + Rr * 0.6, 50, 4000], ["watertower", 8, 8, M.x - Rw * 0.6, M.y + Rw * 0.7, 30, 0], ["slaughterhouse", 26, 20, -Rr - 14, M.y + Rr * 0.5, 60, 7000]]:
+			if pop < e[6]:
+				continue
+			var q: Variant = place_free(e[1], e[2], e[3], e[4], e[5])
 			if q != null:
 				specials.append({"type": e[0], "x": q.x, "z": q.y, "ry": 0.0})
-	else:
-		var q: Variant = place_free(22, 12, Rw + 18, M.y + 8, 50)
-		if q != null:
-			specials.append({"type": "factory", "x": q.x, "z": q.y, "ry": 0.0, "late": false})
 	# 4. Markt
 	specials.append({"type": "fountain", "x": M.x, "z": M.y, "ry": 0.0})
 	var qh: Variant = place_free(18, 18, M.x + 14, M.y + 14, 40) if late else place_free(16, 14, M.x + 13, M.y + 12, 40)
@@ -390,6 +398,13 @@ func generate(year: int, pop: int, p_rr: float, opts: Dictionary) -> void:
 			max_d = maxf(max_d, o.d)
 	if opts.get("bridge_town", false):
 		_bridge_town(pop)
+	elif river == "small":
+		# Land jenseits des Bachs: Felder und Wald
+		for j in range(0, floori(-29 + W)):
+			for i in range(N):
+				if grid[j * N + i] == 1:
+					grid[j * N + i] = 0
+		_fields(M, max_d + 8, float(-W + 2), -36.0, 0.9)
 	_fields(M, max_d + 8, -22.0, float(W - 8), 0.9)
 
 
