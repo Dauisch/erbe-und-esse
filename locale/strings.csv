@@ -204,3 +204,14 @@ OPT_KEINER,Kein Schutz,No protection
 OPT_REGULATIV,Keine Kinderarbeit unter 9,No child labour under 9
 OPT_FABRIKGESETZ,Fabrikinspektion,Factory inspection
 OPT_DIREKTION,Staat lenkt die Zechen,State runs the mines
+UI_INTRO_SUB,Rhein und Ruhr 1836,Rhine and Ruhr 1836
+UI_INTRO_TEXT,Du führst die Familie Hagedorn. Sie besitzt eine kleine Ziegelei in Duisburg. Baue Betriebe dort wo Rohstoffe und Arbeiter sind. Nimm Kredite wenn sich ein Bau lohnt. Triff Entscheidungen bei großen Ereignissen. Sorge für einen Erben. Ziel: Bis 1880 soll aus der Ziegelei ein Unternehmen werden das es mit Krupp und Haniel aufnehmen kann.,You lead the Hagedorn family. They own a small brickworks in Duisburg. Build businesses where raw materials and workers are. Take loans when a building pays off. Make decisions at great events. Secure an heir. Goal: by 1880 turn the brickworks into a company that can rival Krupp and Haniel.
+UI_INTRO_TIPS,Tipp: Wähle links eine Stadt. In der Mitte siehst du was sich dort lohnt (Rendite pro Jahr). Mit den Pfeilen oben läuft die Zeit.,Tip: Pick a city on the left. The middle shows what pays off there (return per year). The arrows at the top start the clock.
+UI_NEW_GAME,Neues Spiel,New game
+UI_CONTINUE,Spielstand laden,Load game
+UI_PLAY_ON,Weiterspielen,Keep playing
+UI_SUMMARY,Bilanz 1880,Balance sheet 1880
+UI_NET_WORTH,Reinvermögen,Net worth
+UI_RANK,Platz %d von %d unter den großen Unternehmen,Rank %d of %d among the great companies
+UI_RANKING,Rangliste,Ranking
+UI_YOUR_FAMILY,Familie %s,%s family

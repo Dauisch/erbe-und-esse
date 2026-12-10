@@ -313,6 +313,26 @@ func _found_company(cid: String) -> void:
 				c["cash"] = 0.0
 
 
+## Reinvermögen: Kasse plus Betriebe minus Schulden
+func net_worth() -> float:
+	return state.treasury + family_assets() - state.debt
+
+
+func company_worth(cid: String) -> float:
+	var c: Dictionary = state.companies[cid]
+	return float(c["cash"]) + company_assets(cid) - float(c.get("debt", 0.0))
+
+
+## Rangliste der Familie und aller gegründeten Firmen nach Reinvermögen, größte zuerst
+func ranking() -> Array:
+	var list := [{"id": "family", "worth": net_worth()}]
+	for cid in state.companies:
+		if state.companies[cid].get("started", true):
+			list.append({"id": cid, "worth": company_worth(cid)})
+	list.sort_custom(func(a, b): return a["worth"] > b["worth"])
+	return list
+
+
 func company_assets(cid: String) -> float:
 	var v := 0.0
 	for rid in state.region_ids:

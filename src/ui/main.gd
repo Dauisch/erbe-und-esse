@@ -34,6 +34,7 @@ var _prestige: Label
 var _dialog: PanelContainer
 var _dialog_id := ""
 var _politics: PanelContainer
+var _overlay: Control
 var _selected := "koeln"
 
 
@@ -100,6 +101,8 @@ func _ready() -> void:
 	Game.speed_changed.connect(_on_speed)
 	_on_speed(Game.speed)
 	_refresh()
+	if not Game.started:
+		_show_intro()
 
 
 func _top_bar() -> Control:
@@ -187,6 +190,8 @@ func _refresh() -> void:
 	_refresh_news()
 	_refresh_dynasty()
 	_check_dialog()
+	if s.year >= Game.END_YEAR and not Game.summary_shown and _overlay == null:
+		_show_summary()
 	_refresh_regions()
 	_refresh_region()
 	_refresh_landmarks()
@@ -300,6 +305,109 @@ func _check_dialog() -> void:
 		b.pressed.connect(_command.bind({"type": "event_choice", "id": _dialog_id, "choice": i}))
 		box.add_child(b)
 	_dialog.position = (get_viewport_rect().size - Vector2(620, 320)) / 2
+
+
+## Abgedunkelter Hintergrund mit Karte in der Mitte (Start und Bilanz)
+func _make_overlay(width: float) -> VBoxContainer:
+	if _overlay != null:
+		_overlay.queue_free()
+	_overlay = ColorRect.new()
+	(_overlay as ColorRect).color = Color(0.1, 0.07, 0.05, 0.55)
+	_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_overlay)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_overlay.add_child(center)
+	var card := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = PAPER
+	sb.border_color = RED
+	sb.set_border_width_all(3)
+	sb.set_corner_radius_all(10)
+	sb.set_content_margin_all(28)
+	card.add_theme_stylebox_override("panel", sb)
+	card.custom_minimum_size = Vector2(width, 0)
+	center.add_child(card)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 12)
+	card.add_child(box)
+	return box
+
+
+func _close_overlay() -> void:
+	if _overlay != null:
+		_overlay.queue_free()
+		_overlay = null
+
+
+func _wrap(text: String, size: int, color: Color = INK) -> Label:
+	var l := _label(text, size, color)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return l
+
+
+func _show_intro() -> void:
+	Game.set_speed(0)
+	var box := _make_overlay(720)
+	box.add_child(_label(tr("GAME_TITLE"), 44, RED))
+	box.add_child(_label(tr("UI_INTRO_SUB"), 22))
+	box.add_child(_wrap(tr("UI_INTRO_TEXT"), 18))
+	box.add_child(_wrap(tr("UI_INTRO_TIPS"), 16, GREEN))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	box.add_child(row)
+	var new_b := _button(tr("UI_NEW_GAME"))
+	new_b.pressed.connect(func():
+		Game.started = true
+		_close_overlay())
+	row.add_child(new_b)
+	var load_b := _button(tr("UI_CONTINUE"))
+	load_b.disabled = not Game.has_save()
+	load_b.pressed.connect(func():
+		Game.started = true
+		Game.load_game()
+		_close_overlay()
+		_refresh())
+	row.add_child(load_b)
+	var lang := _button(tr("UI_LANGUAGE"))
+	lang.pressed.connect(_toggle_language)
+	row.add_child(lang)
+
+
+func _show_summary() -> void:
+	Game.summary_shown = true
+	Game.set_speed(0)
+	var sim = Game.sim
+	var box := _make_overlay(640)
+	box.add_child(_label(tr("UI_SUMMARY"), 34, RED))
+	box.add_child(_label(tr("UI_YOUR_FAMILY") % sim.state.family.get("name", ""), 20))
+	box.add_child(_label("%s: %s" % [tr("UI_NET_WORTH"), _num(sim.net_worth())], 18))
+	box.add_child(_label("%s: %d" % [tr("UI_PRESTIGE"), int(sim.state.prestige)], 18))
+	var rank: Array = sim.ranking()
+	var pos := 0
+	for i in rank.size():
+		if rank[i]["id"] == "family":
+			pos = i + 1
+	box.add_child(_label(tr("UI_RANK") % [pos, rank.size()], 20, GREEN if pos <= 3 else INK))
+	box.add_child(_label(tr("UI_RANKING"), 20, RED))
+	var grid := _grid(box, 2)
+	for e in rank:
+		var nm: String = (tr("UI_YOUR_FAMILY") % sim.state.family.get("name", "")) if e["id"] == "family" else String(sim.state.companies[e["id"]]["name"])
+		grid.add_child(_label(nm, 16, GREEN if e["id"] == "family" else INK))
+		grid.add_child(_label(_num(e["worth"]), 16))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	box.add_child(row)
+	var on := _button(tr("UI_PLAY_ON"))
+	on.pressed.connect(_close_overlay)
+	row.add_child(on)
+	var new_b := _button(tr("UI_NEW_GAME"))
+	new_b.pressed.connect(func():
+		Game.new_game()
+		Game.summary_shown = false
+		_close_overlay()
+		_refresh())
+	row.add_child(new_b)
 
 
 func _toggle_politics() -> void:
@@ -624,6 +732,13 @@ func screenshot_setup(args: Array) -> void:
 			Game.sim.tick()
 	if args.size() > 1:
 		_selected = String(args[1])
+	Game.started = true
+	_close_overlay()
+	if args.size() > 2 and String(args[2]) == "intro":
+		Game.started = false
+		_show_intro()
+	if args.size() > 2 and String(args[2]) == "bilanz":
+		_show_summary()
 	_refresh()
 	if args.size() > 2 and String(args[2]) == "politik":
 		_toggle_politics()

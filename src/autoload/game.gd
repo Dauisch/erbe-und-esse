@@ -16,6 +16,10 @@ var sim: RefCounted
 ## Region, deren Stadtansicht geöffnet wird
 var city_region := "koeln"
 var speed: int = 0
+## Startbildschirm schon gesehen, Bilanz schon gezeigt
+var started := false
+var summary_shown := false
+const END_YEAR := 1880
 var _acc: float = 0.0
 
 
@@ -39,6 +43,10 @@ func set_speed(s: int) -> void:
 
 func command(cmd: Dictionary) -> bool:
 	return sim.apply_command(cmd)
+
+
+func has_save(slot: String = "autosave") -> bool:
+	return FileAccess.file_exists("%s/%s.json" % [SaveSystem.SAVE_DIR, slot])
 
 
 func save_game(slot: String = "autosave") -> bool:
