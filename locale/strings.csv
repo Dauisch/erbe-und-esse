@@ -1,0 +1,52 @@
+keys,de,en
+GAME_TITLE,Erbe & Esse,Heritage & Forge
+UI_PAUSE,Pause,Pause
+UI_SPEED,Tempo,Speed
+UI_WEEK,Woche,Week
+UI_TREASURY,Familienvermögen,Family fortune
+UI_POPULATION,Einwohner,Population
+UI_MARKET,Markt Rhein-Ruhr,Rhine-Ruhr market
+UI_GOOD,Gut,Good
+UI_PRICE,Preis,Price
+UI_SUPPLY,Angebot,Supply
+UI_DEMAND,Nachfrage,Demand
+UI_REGIONS,Regionen,Regions
+UI_LANGUAGE,English,Deutsch
+GOOD_WATER,Wasser,Water
+GOOD_GRAIN,Getreide,Grain
+GOOD_VEGETABLES,Gemüse,Vegetables
+GOOD_FISH,Fisch,Fish
+GOOD_MEAT,Fleisch,Meat
+GOOD_BREAD,Brot,Bread
+GOOD_BEER,Bier,Beer
+GOOD_FUEL_WOOD,Brennholz,Firewood
+GOOD_CLOTHES,Kleidung,Clothes
+GOOD_WOOD,Holz,Wood
+GOOD_STONE,Stein,Stone
+GOOD_CLAY,Lehm,Clay
+GOOD_IRON_ORE,Eisenerz,Iron ore
+GOOD_COAL,Kohle,Coal
+GOOD_WOOL,Wolle,Wool
+GOOD_FLAX,Flachs,Flax
+GOOD_PLANKS,Bretter,Planks
+GOOD_BRICKS,Ziegel,Bricks
+GOOD_IRON,Eisen,Iron
+GOOD_TOOLS,Werkzeuge,Tools
+GOOD_CLOTH,Stoff,Cloth
+GOOD_GLASS,Glas,Glass
+GOOD_FURNITURE,Möbel,Furniture
+GOOD_WINE,Wein,Wine
+GOOD_COFFEE,Kaffee,Coffee
+GOOD_SUGAR,Zucker,Sugar
+REGION_KOELN,Köln,Cologne
+REGION_BONN,Bonn,Bonn
+REGION_AACHEN,Aachen,Aachen
+REGION_DUESSELDORF,Düsseldorf,Düsseldorf
+REGION_ELBERFELD,Elberfeld,Elberfeld
+REGION_DUISBURG,Duisburg,Duisburg
+REGION_ESSEN,Essen,Essen
+REGION_BOCHUM,Bochum,Bochum
+REGION_DORTMUND,Dortmund,Dortmund
+REGION_SOEST,Soest,Soest
+REGION_SIEGEN,Siegen,Siegen
+REGION_MUENSTER,Münster,Münster

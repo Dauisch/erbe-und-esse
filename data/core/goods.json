@@ -1,0 +1,31 @@
+{
+  "_doc": "Güter. base_price in Talern pro Einheit. category: basic, raw, intermediate, luxury, military. local: true = kaum handelbar (z. B. Wasser).",
+  "goods": [
+    {"id": "water",      "category": "basic",        "base_price": 1,  "local": true},
+    {"id": "grain",      "category": "basic",        "base_price": 10},
+    {"id": "vegetables", "category": "basic",        "base_price": 12},
+    {"id": "fish",       "category": "basic",        "base_price": 14},
+    {"id": "meat",       "category": "basic",        "base_price": 25},
+    {"id": "bread",      "category": "basic",        "base_price": 16},
+    {"id": "beer",       "category": "basic",        "base_price": 18},
+    {"id": "fuel_wood",  "category": "basic",        "base_price": 6},
+    {"id": "clothes",    "category": "basic",        "base_price": 30},
+    {"id": "wood",       "category": "raw",          "base_price": 8},
+    {"id": "stone",      "category": "raw",          "base_price": 9},
+    {"id": "clay",       "category": "raw",          "base_price": 5},
+    {"id": "iron_ore",   "category": "raw",          "base_price": 15},
+    {"id": "coal",       "category": "raw",          "base_price": 12},
+    {"id": "wool",       "category": "raw",          "base_price": 18},
+    {"id": "flax",       "category": "raw",          "base_price": 14},
+    {"id": "planks",     "category": "intermediate", "base_price": 14},
+    {"id": "bricks",     "category": "intermediate", "base_price": 12},
+    {"id": "iron",       "category": "intermediate", "base_price": 35},
+    {"id": "tools",      "category": "intermediate", "base_price": 40},
+    {"id": "cloth",      "category": "intermediate", "base_price": 22},
+    {"id": "glass",      "category": "intermediate", "base_price": 28},
+    {"id": "furniture",  "category": "luxury",       "base_price": 45},
+    {"id": "wine",       "category": "luxury",       "base_price": 40},
+    {"id": "coffee",     "category": "luxury",       "base_price": 50},
+    {"id": "sugar",      "category": "luxury",       "base_price": 30}
+  ]
+}

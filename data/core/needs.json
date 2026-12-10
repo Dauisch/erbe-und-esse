@@ -1,0 +1,70 @@
+{
+  "_doc": "Verbrauch pro 1000 Einwohner und Woche. tier 1 = Grundbedarf, 2 = Komfort, 3 = Luxus. Wird nach Lebensstandard gewichtet.",
+  "basket": [
+    {
+      "good": "water",
+      "tier": 1,
+      "amount": 70
+    },
+    {
+      "good": "bread",
+      "tier": 1,
+      "amount": 2
+    },
+    {
+      "good": "grain",
+      "tier": 1,
+      "amount": 3
+    },
+    {
+      "good": "vegetables",
+      "tier": 1,
+      "amount": 2
+    },
+    {
+      "good": "fuel_wood",
+      "tier": 1,
+      "amount": 1.5
+    },
+    {
+      "good": "clothes",
+      "tier": 1,
+      "amount": 0.5
+    },
+    {
+      "good": "fish",
+      "tier": 2,
+      "amount": 0.8
+    },
+    {
+      "good": "meat",
+      "tier": 2,
+      "amount": 0.8
+    },
+    {
+      "good": "beer",
+      "tier": 2,
+      "amount": 2
+    },
+    {
+      "good": "furniture",
+      "tier": 2,
+      "amount": 0.2
+    },
+    {
+      "good": "wine",
+      "tier": 3,
+      "amount": 0.2
+    },
+    {
+      "good": "coffee",
+      "tier": 3,
+      "amount": 0.15
+    },
+    {
+      "good": "sugar",
+      "tier": 3,
+      "amount": 0.2
+    }
+  ]
+}
