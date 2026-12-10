@@ -40,7 +40,7 @@ output{min-width:3.2em}input[type=range]{width:120px;accent-color:var(--red);hei
 </head>
 <body>
 <canvas id="c" aria-label="3D-Stadtansicht"></canvas>
-<div class="card" id="title"><h1>Probebild: Stadtansicht</h1><p>Eine Stadt am Rhein in 3D mit Pixel-Filter. Die Stadt wird aus der Einwohnerzahl erzeugt; nichts überlappt, Felder weichen nach außen. <span id="stat"></span></p></div>
+<div class="card" id="title"><h1>Probebild: Stadtansicht</h1><p>Eine Stadt am Rhein in 3D mit Pixel-Filter, rheinischer Baustil. Die Stadt wird aus der Einwohnerzahl erzeugt; nichts überlappt, Felder weichen nach außen. <span id="stat"></span></p></div>
 <div class="card" id="hint">Ziehen zum Drehen und Kippen. Mausrad oder zwei Finger zum Zoomen. Gebäude antippen, das Sägewerk macht Geräusche.</div>
 <div class="card" id="info" role="status"><h2 id="iName"></h2><div class="st" id="iStage"></div><p id="iText"></p></div>
 <div class="card" id="err">Die 3D-Bibliothek konnte nicht geladen werden. Bitte die Seite neu laden.</div>
@@ -71,9 +71,17 @@ const BOX=new T.BoxGeometry(1,1,1);
 const tri=new T.Shape([new T.Vector2(-.5,0),new T.Vector2(.5,0),new T.Vector2(0,1)]);
 const ROOF=new T.ExtrudeGeometry(tri,{depth:1,bevelEnabled:false});ROOF.translate(0,0,-.5);
 const CYL=new T.CylinderGeometry(.5,.5,1,10),CONE=new T.ConeGeometry(.5,1,4),ICO=new T.IcosahedronGeometry(1,0);
+const V2=(x,y)=>new T.Vector2(x,y);
+const SAW=new T.ExtrudeGeometry(new T.Shape([V2(-.5,0),V2(.5,0),V2(.5,1)]),{depth:1,bevelEnabled:false});SAW.translate(0,0,-.5);
+const DOME=new T.SphereGeometry(.5,10,6,0,Math.PI*2,0,Math.PI/2),TCYL=new T.CylinderGeometry(.3,.5,1,10),OCT=new T.CylinderGeometry(.5,.5,1,8);
+const HALF=new T.CylinderGeometry(.5,.5,1,16,1,true,0,Math.PI),TOR=new T.TorusGeometry(.5,.03,4,20),HEAP=new T.ConeGeometry(.5,1,8);
+const SHARED=new Set([BOX,ROOF,CYL,CONE,ICO,SAW,DOME,TCYL,OCT,HALF,TOR,HEAP]);
+const GLASS=new T.MeshLambertMaterial({color:0xa9cfdc,transparent:true,opacity:.5,side:T.DoubleSide});
+const C={slate:0x3d4550,stucco:0xf2ece0,glass:0x2f3d50,iron:0x2b2f2d,green:0x2f5a3a,copper:0x5f9e8a,brick:0xa5482f,dbrick:0x7a3426,soot:0x5e3a2e,sand:0xc9bfa6,stone:0xb8b2a6,wood:0x6b4a2e,tile:0x8b3a2a};
 function mesh(g,c,p,o){const m=new T.Mesh(g,mat(c,o));m.castShadow=m.receiveShadow=true;p.add(m);return m}
 function box(p,w,h,d,c,x,y,z){const m=mesh(BOX,c,p);m.scale.set(w,h,d);m.position.set(x,y+h/2,z);return m}
 function roof(p,w,h,l,c,x,y,z,ry){const m=mesh(ROOF,c,p);m.scale.set(w,h,l);m.position.set(x,y,z);m.rotation.y=ry||0;return m}
+function shp(p,geo,c,sx,sy,sz,x,y,z,rx,ry,rz){const m=c==='glass'?new T.Mesh(geo,GLASS):mesh(geo,c,p);if(c==='glass')p.add(m);m.scale.set(sx,sy,sz);m.position.set(x,y,z);m.rotation.set(rx||0,ry||0,rz||0);return m}
 function plane(p,w,d,c,x,y,z){const m=box(p,w,.05,d,c,x,y,z);m.castShadow=false;return m}
 function grp(p,x,z,ry,info){const g=new T.Group();g.position.set(x,0,z);g.rotation.y=ry||0;if(info)g.userData.info=info;p.add(g);return g}
 function dyn(p,x,z,info){const g=grp(p,x,z,0,info);g.userData.dyn=true;return g}
@@ -88,30 +96,58 @@ function Grid(){const a=new Uint8Array(N*N);
  return{free(x0,z0,x1,z1){if(x0<-W||z0<-W||x1>W||z1>W)return false;const [a0,b0,a1,b1]=r(x0,z0,x1,z1);for(let j=b0;j<=b1;j++)for(let i=a0;i<=a1;i++)if(a[j*N+i])return false;return true},
   take(x0,z0,x1,z1){const [a0,b0,a1,b1]=r(Math.max(-W,x0),Math.max(-W,z0),Math.min(W,x1),Math.min(W,z1));for(let j=b0;j<=b1;j++)for(let i=a0;i<=a1;i++)a[j*N+i]=1}}}
 const rect=(cx,cz,w,d)=>[cx-w/2,cz-d/2,cx+w/2,cz+d/2];
-function placeFree(grid,w,d,cx,cz,maxR){for(let r=0;r<=maxR;r+=2)for(let k=-r;k<=r;k+=2)for(const [dx,dz] of [[k,-r],[k,r],[-r,k],[r,k]]){const q=rect(cx+dx,cz+dz,w,d);if(grid.free(...q)){grid.take(...q);return [cx+dx,cz+dz]}}return null}
+function placeFree(grid,w,d,cx,cz,maxR){for(let r=0;r<=maxR;r+=1)for(let k=-r;k<=r;k+=1)for(const [dx,dz] of [[k,-r],[k,r],[-r,k],[r,k]]){const q=rect(cx+dx,cz+dz,w,d);if(grid.free(...q)){grid.take(...q);return [cx+dx,cz+dz]}}return null}
 
 // ---------- Gebäude ----------
 const KIND={timber:{cap:25,n:'Fachwerkhaus',s:'Wohnhaus, Stufe 1',t:'Holzgerüst mit Lehm. Billig und schnell gebaut, brennt aber leicht.'},
+ burgher:{cap:35,n:'Bürgerhaus',s:'Wohnhaus, klassizistisch (1820–1850)',t:'Drei Stockwerke mit heller Putzfassade, grünen Fensterläden und Gauben im Dach. Hier wohnen Kaufleute und Handwerksmeister.'},
  brick:{cap:45,n:'Backsteinhaus',s:'Wohnhaus, Stufe 2',t:'Drei Stockwerke. Mehr Platz für Arbeiterfamilien.'},
- tenement:{cap:110,n:'Mietskaserne',s:'Wohnhaus, Stufe 3',t:'Vier Stockwerke mit Hinterhof. Sehr viele Menschen auf engem Raum, wenig Licht.'}};
+ grunder:{cap:90,n:'Gründerzeithaus',s:'Wohnhaus, Stufe 4 (1870–1900)',t:'Vier bis fünf Stockwerke mit Stuck um die Fenster, eisernen Balkonen in der Beletage und Mansarddach. Teure Wohnungen für das Bürgertum.'},
+ shop:{cap:60,n:'Geschäftshaus',s:'Wohnen und Handel (1860–1900)',t:'Unten große Schaufenster mit Markise, oben Wohnungen. Steht an der Hauptstraße, wo viele Kunden vorbeikommen.'},
+ tenement:{cap:110,n:'Mietskaserne',s:'Wohnhaus, Stufe 3',t:'Fünf Stockwerke aus rußigem Backstein um einen engen Hinterhof. Jede Wohnung hat einen Kohleofen, daher die vielen Schornsteine.'}};
+const pk=a=>a[Math.floor(rnd()*a.length)];
+// Fensterreihen an der Vorderseite (f = z der Fassade)
+function wins(g,L,f,ys,n,o){const w=o.w||.46,h=o.h||.66;
+ ys.forEach((wy,fi)=>{for(let i=0;i<n;i++){if(fi===0&&o.skip&&o.skip(i))continue;const wx=-L/2+(i+.5)*L/n;
+  if(o.fc)dbox(g,w+.2,h+.22,.05,o.fc,wx,wy-.11,f-.02);dbox(g,w,h,.06,o.gc||C.glass,wx,wy,f-.03);
+  if(o.sh){dbox(g,.16,h+.04,.05,o.sh,wx-w/2-.12,wy,f-.02);dbox(g,.16,h+.04,.05,o.sh,wx+w/2+.12,wy,f-.02)}}})}
 function house(p,o){
- const k=o.kind,brick=k!=='timber',H=o.H+(k==='tenement'?3.2:brick?1.6:0),floors=k==='tenement'?4:brick?3:2;
- const g=grp(p,o.x,o.z,o.ry,KIND[k]);
- box(g,o.L,H,o.D,brick?(k==='tenement'?0x9a5a42:0xa5482f):0xe8dcc0,0,0,0);
- roof(g,o.D+.5,1.4+o.D*.16,o.L+.3,o.roofC,0,H,0,Math.PI/2);
- const f=-o.D/2-.04;
- if(!brick){for(const bx of [-o.L/2+.1,0,o.L/2-.1])box(g,.18,H,.06,0x4a3524,bx,0,f);box(g,o.L,.16,.06,0x4a3524,0,H*.5,f);box(g,.16,H*.5,.06,0x4a3524,-o.L/4,0,f)}
- box(g,.8,1.3,.06,0x3a2a1c,o.L*.3,0,f);
- for(let fl=0;fl<floors;fl++){const wy=.55+fl*H/floors+(fl?0:.3);
-  for(const wx of (brick?[-o.L/4,o.L/4]:[-o.L*.3,0]))if(!(fl===0&&wx>0)){dbox(g,.62,.62,.05,brick?0xe6d8c0:0xf2ead6,wx,wy,f-.02);dbox(g,.46,.46,.06,0x3d4a5c,wx,wy+.08,f-.03);if(!brick){dbox(g,.16,.62,.05,0x4f6b45,wx-.42,wy,f-.02);dbox(g,.16,.62,.05,0x4f6b45,wx+.42,wy,f-.02)}}
-  for(const wx of [-o.L/4,o.L/4])dbox(g,.5,.55,.05,0x3d4a5c,wx,wy,o.D/2+.04)}
- dbox(g,.55,1.7,.55,brick?0x8a3a25:0x8a6a55,o.L*.28,H+.4,o.D*.12);dbox(g,.7,.15,.7,0x3a3a3a,o.L*.28,H+2.1,o.D*.12);
- dbox(g,o.L+.4,.12,.25,0x4a3524,0,H-.06,f-.1);
- const y=grp(g,0,o.D/2+2,0);plane(y,o.L-.4,3.6,k==='tenement'?0x8f846f:0x6f8f45,0,0,0);
- if(k!=='tenement'){for(let r=-1.2;r<1.4;r+=.8)plane(y,o.L-1,.35,0x4f6a30,0,.03,r);
-  for(let q=-o.L/2+.2;q<o.L/2;q+=.7)dbox(y,.08,.6,.08,0x7a5a3a,q,0,1.7);dbox(y,o.L-.4,.06,.06,0x7a5a3a,0,.45,1.7);
-  if(rnd()<.45){const tr=dt(mesh(ICO,0x5d8a3e,y));tr.scale.setScalar(.75);tr.position.set(o.L*.25,1.35,.9);dbox(y,.18,.9,.18,0x5a4030,o.L*.25,0,.9)}}
-}
+ const k=o.kind,g=grp(p,o.x,o.z,o.ry,KIND[k]),L=o.L,D=o.D,f=-D/2-.04,wx=i=>-L/2+(i+.5)*L/n;let n;
+ if(k==='timber'||k==='brick'){const brick=k==='brick',H=o.H+(brick?1.6:0),floors=brick?3:2;
+  box(g,L,H,D,brick?C.brick:0xe8dcc0,0,0,0);roof(g,D+.5,1.4+D*.16,L+.3,o.roofC,0,H,0,Math.PI/2);
+  if(!brick){for(const bx of [-L/2+.1,0,L/2-.1])box(g,.18,H,.06,0x4a3524,bx,0,f);box(g,L,.16,.06,0x4a3524,0,H*.5,f);box(g,.16,H*.5,.06,0x4a3524,-L/4,0,f)}
+  box(g,.8,1.3,.06,0x3a2a1c,L*.3,0,f);
+  for(let fl=0;fl<floors;fl++){const wy=.55+fl*H/floors+(fl?0:.3);
+   for(const x of (brick?[-L/4,L/4]:[-L*.3,0]))if(!(fl===0&&x>0)){dbox(g,.62,.62,.05,brick?0xe6d8c0:0xf2ead6,x,wy,f-.02);dbox(g,.46,.46,.06,0x3d4a5c,x,wy+.08,f-.03);if(!brick){dbox(g,.16,.62,.05,0x4f6b45,x-.42,wy,f-.02);dbox(g,.16,.62,.05,0x4f6b45,x+.42,wy,f-.02)}}}
+  dbox(g,.55,1.7,.55,brick?0x8a3a25:0x8a6a55,L*.28,H+.4,D*.12);dbox(g,.7,.15,.7,0x3a3a3a,L*.28,H+2.1,D*.12);dbox(g,L+.4,.12,.25,0x4a3524,0,H-.06,f-.1)}
+ else if(k==='burgher'){const H=8.1,c=pk([0xe9dcb5,0xeedf9a,0xe8c8c0,0xdfe3d0]),rh=3.2;n=Math.max(2,Math.round(L/1.5));
+  box(g,L,H,D,c,0,0,0);roof(g,D+.5,rh,L+.3,o.roofC,0,H,0,Math.PI/2);
+  dbox(g,L+.1,.22,.3,C.stucco,0,2.7,f-.06);dbox(g,L+.1,.3,.35,C.stucco,0,H-.3,f-.08);
+  wins(g,L,f,[.9,3.5,5.9],n,{fc:C.stucco,sh:C.green,skip:i=>i===n-1});wins(grp(g,0,0,Math.PI),L,f,[3.5,5.9],n,{fc:C.stucco});box(g,.9,2.1,.08,0x4a3524,wx(n-1),0,f-.02);
+  for(const x of (n>2?[-L/4,L/4]:[0])){dbox(g,1,1.1,1.2,c,x,H+.9,-D/4);roof(g,1.3,.6,1.4,o.roofC,x,H+2,-D/4-.1);dbox(g,.5,.6,.05,C.glass,x,H+1.15,-D/4-.62)}
+  dbox(g,.5,1.4,.5,0x8a6a55,L*.3,H+rh*.5,D*.1)}
+ else if(k==='grunder'||k==='shop'){const shop=k==='shop',fl=shop?4:(rnd()<.5?4:5),gH=shop?4.2:3.4,fh=2.8,H=gH+(fl-1)*fh,c=pk([C.sand,0xd2a55a,C.brick,0xd8cdb4]),MD=D-1.3;n=Math.max(2,Math.round(L/1.4));
+  box(g,L,H,D,c,0,0,0);box(g,L+.06,gH,D+.06,shop?0x8c8272:0xb5aa92,0,0,0);
+  box(g,L-.3,2.2,MD,C.slate,0,H,0);roof(g,MD,.9,L-.3,C.slate,0,H+2.2,0,Math.PI/2);
+  dbox(g,L+.25,.4,.5,C.stucco,0,H-.4,f-.15);dbox(g,L+.15,.25,.3,C.stucco,0,gH,f-.1);
+  const ys=[];for(let i=1;i<fl;i++)ys.push(gH+.7+(i-1)*fh);wins(g,L,f,ys,n,{fc:C.stucco,h:1.1,w:.6});wins(grp(g,0,0,Math.PI),L,f,ys,n,{h:1,w:.5});
+  for(let i=0;i<n;i++){dbox(g,.6,.8,.35,C.slate,wx(i),H+.6,-MD/2-.12);dbox(g,.4,.5,.05,C.glass,wx(i),H+.75,-MD/2-.31)}
+  const bx=wx(Math.floor(n/2));for(const y of ys.slice(0,2)){dbox(g,1.5,.14,.8,C.stucco,bx,y-.35,f-.4);dbox(g,1.5,.55,.05,C.iron,bx,y-.21,f-.78);for(const s of [-.73,.73])dbox(g,.05,.55,.75,C.iron,bx+s,y-.21,f-.4)}
+  if(shop){for(let i=0;i<n;i++){dbox(g,L/n*.78,2.6,.06,0x24303c,wx(i),.4,f-.04);dbox(g,L/n*.78+.12,.12,.08,C.stucco,wx(i),3,f-.05)}
+   const aw=grp(g,0,f-.7,0);aw.position.y=3.5;let j=0;for(let x=-L/2+.2;x<L/2;x+=.4){const s=dbox(aw,.4,.06,1.4,j++%2?0xb03a2e:C.stucco,x,0,0);s.rotation.x=-.4}}
+  else{dbox(g,1.5,2.5,.08,0x3a2a1c,-L/2+1.1,0,f-.03);const ar=dt(mesh(CYL,0x3a2a1c,g));ar.scale.set(1.5,.08,1.5);ar.rotation.x=Math.PI/2;ar.position.set(-L/2+1.1,2.5,f-.03);
+   wins(g,L,f,[1.1],n,{fc:C.stucco,h:1.3,w:.6,skip:i=>i===0})}
+  if(o.corner){const tx=o.corner*(L/2-1.1),tz=f+1.1;shp(g,OCT,c,2.3,H+1.2,2.3,tx,(H+1.2)/2,tz);shp(g,DOME,C.copper,2.6,2.6,2.6,tx,H+1.2,tz);dbox(g,.12,1.2,.12,C.iron,tx,H+2.4,tz)}}
+ else{const fl=5,fh=2.7,H=fl*fh+.4,c=rnd()<.6?C.soot:0x8a8780,nc=Math.max(3,Math.round(L/1.2));n=Math.max(3,Math.round(L/1.1));
+  box(g,L,H,D,c,0,0,0);roof(g,D+.3,1,L+.2,0x3a3f46,0,H,0,Math.PI/2);
+  const ys=[];for(let i=0;i<fl;i++)ys.push(.9+i*fh);wins(g,L,f,ys,n,{w:.4,h:.6,skip:i=>i===n-1});wins(grp(g,0,0,Math.PI),L,f,ys,n,{w:.4,h:.6});box(g,.9,2,.08,0x2b2118,wx(n-1),0,f-.02);
+  for(let i=0;i<nc;i++)dbox(g,.35,1,.35,0x5a3326,-L/2+.4+i*(L-.8)/(nc-1),H+.3,(i%2?.25:-.25)*D)}
+ const big=k==='tenement'||k==='grunder'||k==='shop';
+ const y=grp(g,0,D/2+2,0);plane(y,L-.4,3.6,big?0x7f786a:0x6f8f45,0,0,0);
+ if(!big){for(let r=-1.2;r<1.4;r+=.8)plane(y,L-1,.35,0x4f6a30,0,.03,r);
+  for(let q=-L/2+.2;q<L/2;q+=.7)dbox(y,.08,.6,.08,0x7a5a3a,q,0,1.7);dbox(y,L-.4,.06,.06,0x7a5a3a,0,.45,1.7);
+  if(rnd()<.45){const tr=dt(mesh(ICO,0x5d8a3e,y));tr.scale.setScalar(.75);tr.position.set(L*.25,1.35,.9);dbox(y,.18,.9,.18,0x5a4030,L*.25,0,.9)}}
+ else if(rnd()<.5)dbox(y,1.2,1.2,1,0x6b5a48,L/2-1,0,1)}
 function dom(p,year){
  const done=year>=1880,c=done?0x5f5a54:0x9a9182;
  const g=grp(p,22,-12,0,done?{n:'Dom',s:'Wahrzeichen, fertig 1880',t:'Nach Jahrzehnten Bauzeit fertig. Gibt der Stadt viel Prestige und zieht später Besucher an.'}:{n:'Dom (Baustelle)',s:'Wahrzeichen, unvollendet',t:'Seit dem Mittelalter halb fertig, mit dem alten Holzkran auf dem Südturm. Weiterbau ab 1842 ist ein großes Projekt für deine Stadt.'});
@@ -134,6 +170,93 @@ function wheel(p,x,y,z){const w=dyn(p,0,0);w.position.set(x,y,z);const r=mesh(CY
  for(let i=0;i<8;i++){const s=box(w,.3,3.8,.7,0x4a3524,0,0,0);s.position.set(0,0,0);s.rotation.z=i*Math.PI/8}anim.push((t,d)=>{w.rotation.z-=d*.8})}
 function logs(p,x,z){for(let i=0;i<5;i++){const l=mesh(CYL,0x8a6a44,p);l.scale.set(.6,4,.6);l.rotation.z=Math.PI/2;l.position.set(x,.3+(i>2?.5:0),z+(i%3)*.6)}}
 function tree(p,x,z,s){box(p,.4,1.4*s,.4,0x5a4030,x,0,z);const c=mesh(ICO,rnd()<.5?0x4f7a3a:0x3f6a34,p);c.scale.setScalar(1.3*s);c.position.set(x,2.2*s,z)}
+// ---------- Besondere Gebäude (rheinischer Stil) ----------
+function rathaus(p,x,z,late){
+ if(!late){const g=grp(p,x,z,0,{n:'Altes Rathaus',s:'Verwaltung, Stufe 1',t:'Rathaus mit Laubengang aus hellem Naturstein. Unter den Arkaden wird bei Regen Markt gehalten. Hier sitzen Bürgermeister und Stadtrat.',bell:1}),c=C.stone;
+  box(g,16,3,4.6,c,0,0,-2.3);box(g,16,4.5,6,c,0,3,-3);box(g,6,7.5,6,c,5,0,3);
+  for(let i=0;i<7;i++)box(g,.6,3,.6,c,-7.5+i*2.5,0,-5.7);dbox(g,16,.35,.3,0x9a9488,0,2.8,-6.1);
+  for(let i=0;i<7;i++){dbox(g,.8,1.6,.06,C.glass,-7.2+i*2.4,4,-6.04);dbox(g,1,.2,.1,C.stucco,-7.2+i*2.4,5.7,-6.06)}
+  roof(g,6.6,3.2,16.4,C.slate,0,7.5,-3,Math.PI/2);roof(g,6.4,3,6.4,C.slate,5,7.5,3);
+  box(g,1.4,3,1.4,C.stucco,0,9.6,-3);shp(g,CYL,0xf5f0e0,1,.06,1,0,11.4,-3.74,Math.PI/2);shp(g,CONE,C.copper,1.9,2.4,1.9,0,13.8,-3,0,Math.PI/4);
+  dbox(g,.9,1.1,.08,0xb03a2e,0,6.1,-6.06);dbox(g,.4,.5,.1,0xc9a23a,0,6.4,-6.08);
+  for(let i=0;i<3;i++)box(g,4-i*.6,.25,.4,0x9a9488,0,i*.25,-6.8+i*.35)}
+ else{const g=grp(p,x,z,0,{n:'Neues Rathaus',s:'Verwaltung, Stufe 2 (Neorenaissance)',t:'Dreiflügelbau aus rotem Backstein mit Sandstein-Ecken und hohem Uhrturm. Zeigt, wie reich die Stadt geworden ist.',bell:1}),c=C.brick;
+  box(g,18,10,7,c,0,0,-4.5);for(const sx of [-6.5,6.5])box(g,5,10,9,c,sx,0,3.5);
+  roof(g,7.4,3,18.4,C.slate,0,10,-4.5,Math.PI/2);for(const sx of [-6.5,6.5])roof(g,5.4,2.4,9.4,C.slate,sx,10,3.5);
+  for(const qx of [-8.85,8.85,-2.4,2.4])dbox(g,.5,10,.5,C.sand,qx,0,-8.05);
+  for(let fl=0;fl<2;fl++)for(const wx of [-7.4,-5.6,-3.8,3.8,5.6,7.4]){const wy=1.4+fl*4.6;dbox(g,.9,2.4,.06,C.glass,wx,wy,-8.04);shp(g,CYL,C.glass,.9,.06,.9,wx,wy+2.4,-8.04,Math.PI/2);dbox(g,1.2,.18,.12,C.sand,wx,wy-.2,-8.08)}
+  box(g,4.6,24,4.6,c,0,0,-6);for(const qx of [-2.3,2.3])dbox(g,.5,24,.5,C.sand,qx,0,-8.25);
+  for(const [cx,cz,r] of [[0,-8.32,0],[0,-3.68,0],[-2.32,-6,1],[2.32,-6,1]]){shp(g,CYL,0xf5f0e0,2.4,.06,2.4,cx,19.5,cz,Math.PI/2,r?Math.PI/2:0);dbox(g,.1,.9,.08,C.iron,cx,19.4,cz-(r?0:.05))}
+  shp(g,CONE,C.slate,5.6,9,5.6,0,28.5,-6,0,Math.PI/4);dbox(g,.12,2,.12,C.iron,0,33,-6);
+  box(g,2.6,3.6,.4,C.sand,0,0,-8.2);dbox(g,1.4,2.6,.1,0x3a2a1c,0,0,-8.42)}}
+function markthalle(p,x,z){const g=grp(p,x,z,0,{n:'Markthalle',s:'Handel, ab 1860',t:'Gusseisen und Glas: Hier verkaufen Bauern und Händler jeden Tag frische Waren, auch bei Regen. Senkt die Lebensmittelpreise in der Stadt.'}),ir=0x2f4a3c,Lh=17;
+ box(g,Lh,2.4,11,C.brick,0,0,0);box(g,Lh,4.4,5.4,ir,0,2.4,0);for(const sz of [-4.1,4.1])box(g,Lh,1.4,2.8,ir,0,2.4,sz);
+ for(const sz of [-1,1])shp(g,BOX,'glass',Lh,.08,3.1,0,4.25,sz*4.1,sz*-.32);shp(g,ROOF,'glass',5.8,2.4,Lh+.2,0,6.8,0,0,Math.PI/2);
+ for(let i=-7.5;i<=7.5;i+=2.5){for(const s of [-1,1])shp(g,BOX,ir,.18,.18,3.5,i,7.95,s*1.45,s*.69);dbox(g,.18,.18,3.2,ir,i,4.3,-4.1);dbox(g,.18,.18,3.2,ir,i,4.3,4.1);for(const sz of [-5.54,5.54])dbox(g,1.2,1.6,.06,C.glass,i,.6,sz)}
+ for(const sx of [-Lh/2-.04,Lh/2+.04]){dbox(g,.1,2.6,2.6,0x2b2118,sx,0,0);shp(g,CYL,0x2b2118,2.6,.1,2.6,sx,2.6,0,0,0,Math.PI/2);dbox(g,.08,1.4,4.6,C.glass,sx,4.2,0)}}
+function warenhaus(p,x,z){const g=grp(p,x,z,0,{n:'Warenhaus',s:'Handel, ab 1880',t:'Vier Stockwerke voller Waren unter einem Glasdach. Riesige Fenster zeigen, was die Fabriken herstellen. Lockt Kundschaft aus dem Umland an.'});
+ box(g,14,13,10,C.sand,0,0,0);dbox(g,14.3,.6,10.3,C.stucco,0,12.6,0);
+ for(let fl=0;fl<4;fl++)for(let i=0;i<4;i++)dbox(g,2.9,2.5,.06,0x2a3846,-5.25+i*3.5,.5+fl*3.1,-5.04);
+ for(let i=0;i<5;i++)dbox(g,.4,12.6,.2,C.stucco,-7+i*3.5,0,-5.1);
+ shp(g,ROOF,'glass',5.5,1.6,6,0,13,0,0,Math.PI/2);dbox(g,6,.8,.1,0xc9a23a,0,11.6,-5.12);
+ box(g,3.4,4,.4,C.stucco,0,0,-5.2);dbox(g,4.4,.2,.8,C.iron,0,3.8,-5.5)}
+function bahnhof(p,x,z,shed){
+ if(shed===false){const g=grp(p,x,z,0,{n:'Bahnhof',s:'Durchgangsbahnhof (1840–1860)',t:'Kleiner Backsteinbahnhof mit Uhr über dem Eingang. Die Eisenbahn senkt Transportkosten stark und verbindet die Stadt mit dem Ruhrgebiet.'});
+  box(g,5,7,5.5,C.brick,0,0,-2);roof(g,5.9,2.2,5.4,C.slate,0,7,-2);for(const sx of [-5,5]){box(g,5,4,4.5,C.brick,sx,0,-2);roof(g,4.9,1.6,5.2,C.slate,sx,4,-2,Math.PI/2)}
+  shp(g,CYL,0xf5f0e0,1.3,.06,1.3,0,5.6,-4.8,Math.PI/2);dbox(g,1.2,2.4,.08,0x3a2a1c,0,0,-4.8);
+  for(const sx of [-6,-4,4,6])dbox(g,.7,1.4,.06,C.glass,sx,1.2,-4.3);
+  for(let i=-6;i<=6;i+=3)box(g,.25,3.4,.25,C.wood,i,0,3.6);dbox(g,14,.2,3.2,C.wood,0,3.4,2.4)}
+ else{const g=grp(p,x,z,0,{n:'Hauptbahnhof',s:'Großer Bahnhof mit Gleishalle (1870–1900)',t:'Ein Empfangsgebäude wie ein Schloss, dahinter eine riesige Halle aus Stahl und Glas über den Gleisen. Knotenpunkt für Güter und Reisende.'});
+  box(g,26,8,6,C.sand,0,0,-1.5);roof(g,6.4,2.4,26.2,C.slate,0,8,-1.5,Math.PI/2);
+  for(const sx of [-12,12]){box(g,4,12,6.4,C.sand,sx,0,-1.5);shp(g,CONE,C.slate,5.4,4,5.4,sx,14,-1.5,0,Math.PI/4)}
+  for(let i=0;i<7;i++){const wx=-7.5+i*2.5;dbox(g,1.4,2.8,.06,0x2a3846,wx,.4,-4.54);shp(g,CYL,0x2a3846,1.4,.06,1.4,wx,3.2,-4.54,Math.PI/2);dbox(g,1,1.6,.06,C.glass,wx,5,-4.54)}
+  shp(g,CYL,0xf5f0e0,2,.06,2,0,9.6,-4.55,Math.PI/2);box(g,6,10.5,1,C.sand,0,0,-4.6);
+  if(shed!==null){const h=grp(g,0,shed,0,null);shp(h,HALF,'glass',12,30,9,0,0,0,0,0,Math.PI/2);for(let i=-14;i<=14;i+=3.5)shp(h,TOR,C.iron,9,12,9,i,0,0,0,Math.PI/2)}}}
+function fabrik(p,x,z,late){
+ if(!late){const g=grp(p,x,z,0,{n:'Textilfabrik',s:'Industrie, Stufe 2: erste Dampfmaschine',t:'Langer Backsteinbau mit vielen Sprossenfenstern, damit die Webstühle Licht haben. Das Kesselhaus mit dem viereckigen Schornstein treibt die Maschinen an.'});
+  box(g,18,8.4,7,C.brick,-2,0,-1.5);roof(g,7.4,1.6,18.4,0x4d5560,-2,8.4,-1.5,Math.PI/2);
+  for(let fl=0;fl<3;fl++)for(let i=0;i<10;i++)for(const sz of [-5.04,2.04])dbox(g,1,1.5,.06,0x3d4a5c,-10+i*1.78,.8+fl*2.7,sz);
+  box(g,5,4,5,C.brick,6,0,3.5);roof(g,5.4,1.4,5.4,0x4d5560,6,4,3.5);box(g,1.3,16,1.3,0x8a3a25,9.2,0,4.6);smoke(g,9.2,16,4.6)}
+ else{const g=grp(p,x,z,0,{n:'Maschinenfabrik',s:'Industrie, Stufe 3: Sheddach-Halle',t:'Große Halle mit Sägezahndach: Die steilen Glasseiten lassen Licht herein, ohne dass die Sonne blendet. Baut Dampfmaschinen aus Stahl und Kohle.'});
+  box(g,22,5,14,C.brick,-1,0,-2);for(let i=0;i<7;i++){const sx=-12+(i+.5)*22/7;shp(g,SAW,0x2a2a2a,22/7,2.2,14,sx,5,-2);shp(g,BOX,'glass',.08,2,13.8,sx+11/7-.06,6,-2)}
+  for(let i=0;i<6;i++)dbox(g,2.2,2.6,.06,0x3d4a5c,-10+i*3.6,1,-9.04);
+  for(const cx of [3,8]){shp(g,TCYL,0x8a3a25,2.2,22,2.2,cx,11,7.2);smoke(g,cx,22,7.2)}
+  for(const py of [2.2,3.4])shp(g,CYL,0x5a5f63,.5,12,.5,-4,py,5.6,0,0,Math.PI/2);
+  for(const [hx,hz] of [[-8,8],[-4.2,8]])shp(g,HEAP,0x1f1f1f,3.6,2.2,3.6,hx,1.1,hz)}}
+function gaswerk(p,x,z){const g=grp(p,x,z,0,{n:'Gaswerk',s:'Infrastruktur, ab 1850',t:'Aus Kohle wird Leuchtgas gemacht. Der große Gasbehälter speichert es für Straßenlaternen und Fabriken. Macht Kohle noch wichtiger.'});
+ shp(g,CYL,0x6f7a72,9,9,9,-3,4.5,0);shp(g,DOME,0x5f6862,9,1.6,9,-3,9,0);
+ for(let i=0;i<10;i++){const a=i/10*Math.PI*2;box(g,.3,13,.3,C.iron,-3+Math.cos(a)*5.1,0,Math.sin(a)*5.1)}
+ for(const y of [4.5,8.5,12.6])shp(g,TOR,C.iron,10.2,10.2,10.2,-3,y,0,Math.PI/2);
+ box(g,6,4,5,C.brick,5.5,0,2);roof(g,5.4,1.4,6.4,0x2a2a2a,5.5,4,2,0,Math.PI/2);box(g,1,11,1,0x8a3a25,7.6,0,4);smoke(g,7.6,11,4)}
+function wasserturm(p,x,z){const g=grp(p,x,z,0,{n:'Wasserturm',s:'Wasser, Stufe 2',t:'Ein hoher Backsteinturm mit einem Wasserbehälter oben. So kommt fließendes Wasser mit Druck in die Häuser. Weniger Krankheiten als mit Brunnen.'});
+ shp(g,OCT,0x9a4a32,3.6,17,3.6,0,8.5,0);for(let y=3;y<16;y+=4)dbox(g,.4,.9,.06,C.glass,0,y,-1.68);
+ shp(g,CYL,0xd9c9a3,7,4.5,7,0,19.25,0);for(let i=0;i<12;i++){const a=i/12*Math.PI*2;dbox(g,.2,4.5,.2,0x4a3524,Math.cos(a)*3.5,17,Math.sin(a)*3.5)}
+ dbox(g,7.2,.25,7.2,0x4a3524,0,18.9,0);shp(g,HEAP,C.slate,8,3.4,8,0,23.2,0);dbox(g,.12,1.4,.12,C.iron,0,24.9,0)}
+function schlachthof(p,x,z){const g=grp(p,x,z,0,{n:'Schlachthof und Viehmarkt',s:'Lebensmittel, ab 1870',t:'Vieh aus dem Umland wird hier gehandelt und geschlachtet. Laut und stinkend, deshalb steht er am Stadtrand. Liefert Fleisch und Leder.'});
+ for(const [w,d,sx,sz] of [[24,.5,0,-9],[24,.5,0,9],[.5,18,-12,0],[.5,7,12,-5.5],[.5,7,12,5.5]])box(g,w,2.6,d,C.brick,sx,0,sz);
+ for(const hz of [-5,1]){box(g,14,4,4.4,C.brick,-4,0,hz);roof(g,4.8,1.6,14.4,C.slate,-4,4,hz,Math.PI/2);box(g,12,1,1.4,C.brick,-4,5,hz);dbox(g,12,.4,1.5,C.glass,-4,5.3,hz);roof(g,1.8,.6,12.4,C.slate,-4,6,hz,Math.PI/2)}
+ plane(g,8,15,0x8a6a44,6.5,0,0);for(const pz of [-7.4,-2.5,2.5,7.4])dbox(g,7.6,.9,.1,0x7a5a3a,6.5,0,pz);for(const px of [2.7,10.3])dbox(g,.1,.9,15,0x7a5a3a,px,0,0);
+ for(let i=0;i<8;i++){const c=i%3?0x6b4a32:0xe8dcc0;dbox(g,1.2,.7,.5,c,4+(i%3)*2.2,.4,-6+Math.floor(i/3)*5)}}
+function siedlung(p,x,z,n){const g=grp(p,x,z,0,{n:'Zechensiedlung',s:`Werkssiedlung, ${n} Häuser`,t:'Die Zeche baut kleine Backsteinhäuser für ihre Bergleute. Jedes hat einen Nutzgarten und einen Stall für Ziegen oder Hühner. Bindet die Arbeiter an den Betrieb.'}),w=n*5;
+ plane(g,w,2.6,0x9b8f7a,0,-.01,-6.7);
+ for(let i=0;i<n;i++){const hx=-w/2+2.5+i*5,s=i%2?1:-1;
+  box(g,4.4,3.4,4.2,C.brick,hx,0,-3.3);roof(g,4.7,2,4.6,C.tile,hx,3.4,-3.3,Math.PI/2);
+  box(g,1.2,2.2,.8,C.brick,hx+s*1.3,0,-5.8);dbox(g,1.4,.15,1,C.wood,hx+s*1.3,2.2,-5.8);dbox(g,.7,1.6,.06,0x3a2a1c,hx+s*1.3,0,-6.22);
+  for(const wx of [-1,1])dbox(g,.55,.6,.06,C.glass,hx-s*1.1+wx*.0,1.1,-5.43);dbox(g,.55,.5,.06,C.glass,hx,3.6,-5.5);
+  plane(g,4.4,6.6,0x6f8f45,hx,0,2.3);for(let r=0;r<4;r++)plane(g,3.4,.4,0x4f6a30,hx-.3,.03,.4+r*1.1);
+  box(g,1.4,1.3,1.3,C.wood,hx+1.3,0,4.6);dbox(g,.06,.6,6.6,0x7a5a3a,hx+2.2,0,2.3);dbox(g,4.4,.6,.06,0x7a5a3a,hx,0,5.6)}}
+function hafen(p,late){
+ const g=grp(p,0,0,0);plane(g,66,1.6,0x8a8478,-47,0,-22.2);box(g,66,.6,.4,0x6f6a60,-47,-.45,-23);
+ for(let i=0;i<(late?3:1);i++){const H=late?14:9,w=grp(g,-24-i*10,-18,0,{n:'Speicherhaus',s:late?'Hafen, Stufe 2':'Hafen, Stufe 1',t:'Hier lagern Getreide, Kolonialwaren und Bretter. Über die Luken und den Kranbalken werden Säcke direkt vom Schiff hochgezogen.'});
+  box(w,8,H,7,late?C.dbrick:C.brick,0,0,0);roof(w,8.3,3,7.3,C.slate,0,H,0);
+  for(let y=.3;y<H-.5;y+=2.7){dbox(w,1.3,1.9,.06,C.wood,0,y,-3.54);for(const sx of [-2.6,2.6])dbox(w,.7,1,.06,C.glass,sx,y+.5,-3.54)}
+  dbox(w,1.3,1.6,.06,C.wood,0,H+.2,-3.62);dbox(w,.3,.3,1.8,C.wood,0,H+2,-4.3);dbox(w,.04,3.2,.04,0x2b2118,0,H-1.2,-5.1)}
+ if(late){for(const rz of [-22.7,-21.8])box(g,24,.12,.12,0x3a3a3a,-60,0,rz);
+  const k=dyn(g,-58,-22.25,{n:'Dampfkran',s:'Hafen, Stufe 3',t:'Hebt Kisten und Kohle von den Schiffen. Viel schneller als der alte Tretradkran.'});
+  box(k,2.2,.8,1.4,C.iron,0,0,0);const top=grp(k,0,0,0);box(top,2,2,2,0x3a3a3a,0,.8,0);shp(top,CYL,0x2a2a2a,.9,2,.9,.5,2.8,.5);
+  const j=box(top,.3,.3,7,C.iron,0,2.6,-3);j.rotation.x=.45;box(top,.04,3,.04,0x2b2118,0,1.3,-6);anim.push(t=>{top.rotation.y=Math.sin(t*.4)*.7})}
+ else{const k=grp(g,-40,-20.5,0,{n:'Tretradkran',s:'Hafenkran, Stufe 1',t:'Holzkran mit Tretrad: Zwei Männer laufen im Rad und heben so Lasten vom Schiff. Wie der alte Kran am Kölner Ufer.'});
+  shp(k,OCT,C.wood,3.4,4,3.4,0,2,0);shp(k,CONE,C.slate,4.4,2.6,4.4,0,5.3,0,0,Math.PI/4);const j=box(k,.35,.35,5,C.wood,0,3.6,-2.4);j.rotation.x=.4;dbox(k,.04,2.5,.04,0x2b2118,0,1.6,-4.6)}}
 const fieldC=[0xc9b25a,0x8fae5a,0xa88a4a,0xb8c068,0xd2c070];
 
 // ---------- Stadt aus Einwohnerzahl erzeugen ----------
@@ -148,9 +271,10 @@ function tryTown(year,pop,Rr){
   for(let u=a;u<b;u+=2){const e=Math.min(u+2,b),ok=vert?grid.free(x0,u,x1,e):grid.free(u,z0,e,z1);
    if(ok&&st===null)st=u;if((!ok||e>=b)&&st!==null){const end=ok?e:u;if(end-st>=2){vert?seg(x0,st,x1,end):seg(st,z0,end,z1)}st=null}}};
  // 1. Fluss, Ufer, Wahrzeichen und Hafen-Betriebe stehen fest
- grid.take(-W,-W,W,-23);dom(g,year);grid.take(10,-18,36,-6);
+ grid.take(-W,-W,W,-23);dom(g,year);grid.take(10,-19,36,-5);
  if(!late){const s=grp(g,-2,-19,0,{n:'Sägewerk',s:'Holzbetrieb, Stufe 1: Wasserkraft',t:'Das Wasserrad treibt die Säge an. Tipp es an, dann hörst du es.',saw:1});box(s,7,3,4.4,0x7a5a3a,0,0,0);roof(s,5,2,7.4,0x5c4430,0,3,0,Math.PI/2);wheel(s,0,1.4,-3.2);logs(s,5.5,1);grid.take(-6,-23,8,-16)}
  else{const s=grp(g,-2,-18,0,{n:'Dampfsägewerk',s:'Holzbetrieb, Stufe 3: Dampf',t:'Eine Dampfmaschine treibt mehrere Sägen. Viel mehr Bretter, braucht aber Kohle.',saw:1});box(s,10,4.6,5.4,0xa5482f,0,0,0);roof(s,6,2.4,10.4,0x4d5560,0,4.6,0,Math.PI/2);box(s,1,11,1,0x8a3a25,4,0,1.4);smoke(s,4,11,1.4);logs(s,7,1);logs(s,-7.5,1);grid.take(-11,-22,11,-14)}
+ hafen(g,late);grid.take(-80,-23,-14,-13);let specials=late?8:4,colonyCap=0,colonyN=0;
  // 2. Straßen wachsen mit der Stadt
  road(-W,CZ-1.5,W,CZ+1.5);road(4.5,-14,7.5,CZ-1.5);
  const xs=[];for(let x=-22*Math.floor(Rr/22);x<=Rr;x+=22)xs.push(x);
@@ -161,36 +285,46 @@ function tryTown(year,pop,Rr){
   const tr=dyn(g,0,rz,{n:'Güterzug',s:'Transport',t:'Bringt Kohle aus dem Ruhrgebiet und nimmt Bretter und Stahl mit.'});
   box(tr,4,1.6,1.8,0x1f1f1f,0,.3,0);const bo=mesh(CYL,0x2a2a2a,tr);bo.scale.set(1.4,3,1.4);bo.rotation.z=Math.PI/2;bo.position.set(-2.4,1.3,0);box(tr,.5,1.2,.5,0x1f1f1f,-3.2,1.9,0);smoke(tr,-3.2,3.1,0);
   for(let i=1;i<4;i++)box(tr,3.6,1.6,1.8,i%2?0x5a4030:0x6b4a2e,i*4.2,.3,0);anim.push(t=>{tr.position.x=110-((t*8)%240)});
-  let q=placeFree(grid,14,7,-10,rz-6,20);if(q){const st=grp(g,q[0],q[1],0,{n:'Bahnhof',s:'Infrastruktur',t:'Die Eisenbahn senkt Transportkosten stark und verbindet die Stadt mit dem Ruhrgebiet.'});box(st,12,4,5,0xb5653f,0,0,0);roof(st,5.6,2,12.4,0x4d5560,0,4,0,Math.PI/2)}
-  q=placeFree(grid,18,16,Rr+16,rz-14,40);if(q){const fb=grp(g,q[0],q[1],0,{n:'Maschinenfabrik',s:'Industrie, Stufe 3',t:'Baut Dampfmaschinen aus Stahl und Kohle. Braucht Facharbeiter und Ingenieure.'});
-   for(let i=0;i<3;i++){box(fb,5,5,14,0xa5482f,-5.2+i*5.2,0,0);roof(fb,5.4,2.2,14.2,0x4d5560,-5.2+i*5.2,5,0)}for(const cx of [-7,7]){box(fb,1.2,14,1.2,0x8a3a25,cx,0,-6.5);smoke(fb,cx,14,-6.5)}}
+  const big=pop>=10000;let q=placeFree(grid,big?32:16,big?8:10,-10,big?rz-6:rz-7,30);
+  if(q){if(big){const sx=q[0],cz=q[1]+2.2,ok=Math.abs(q[1]-(rz-6))<.1&&grid.free(sx-15,rz+2,sx+15,rz+4.6);if(ok)grid.take(sx-15,rz+2,sx+15,rz+4.6);bahnhof(g,sx,cz,ok?rz-cz:null)}else bahnhof(g,q[0],q[1]+.5,false);specials++}
+  q=placeFree(grid,26,20,Rr+16,rz-16,40);if(q){fabrik(g,q[0],q[1],true);specials++}
   q=placeFree(grid,16,12,Rr+18,CZ-12,40);if(q){const ze=grp(g,q[0],q[1],0,{n:'Zeche',s:'Bergbau, Stufe 3: Dampfpumpe',t:'Fördert Kohle. Der Förderturm hebt die Kohle aus großer Tiefe.'});
    for(const dx of [-1.6,1.6]){const l=box(ze,.4,13,.4,0x4f565e,dx-4,0,0);l.rotation.z=dx>0?-.12:.12}const fw=dyn(ze,-4,0);const fwm=mesh(CYL,0x2d2f33,fw);fwm.scale.set(3,.4,3);fwm.rotation.x=Math.PI/2;fwm.position.y=12.6;anim.push((t,d)=>{fw.rotation.y+=d*1.5});
    box(ze,8,4,6,0xa5482f,3,0,1);roof(ze,6.4,2,8.4,0x4d5560,3,4,1,Math.PI/2)}
+  {const zq=q||[Rr+18,CZ-12];colonyN=Math.min(10,Math.max(4,Math.round(pop/1500)));const cq=placeFree(grid,colonyN*5,16,zq[0],zq[1]+18,50);if(cq){siedlung(g,cq[0],cq[1],colonyN);colonyCap=colonyN*12}else colonyN=0}
+  q=placeFree(grid,18,14,Rr+14,CZ+Rr*.5,40);if(q){gaswerk(g,q[0],q[1]);specials++}
+  q=placeFree(grid,8,8,-Rr*.5,CZ-14,20);if(q){wasserturm(g,q[0],q[1]);specials++}
+  q=placeFree(grid,26,20,-Rr-18,CZ+Rr*.4,50);if(q){schlachthof(g,q[0],q[1]);specials++}
   q=placeFree(grid,12,10,-Rr*.6,CZ+Rr*.55,30);if(q){const k=grp(g,q[0],q[1],0,{n:'Stahlgitterkran',s:'Baukran, Stufe 4',t:'Genietetes Stahlgerüst. Dreimal so viel Bauleistung wie der Holzkran, braucht aber Stahl und Ingenieure.'});
    for(const [a,b] of [[-.6,-.6],[.6,-.6],[-.6,.6],[.6,.6]])box(k,.18,16,.18,0x5a6470,a-3,0,b);
    for(let y=1;y<16;y+=2){const d=box(k,1.5,.12,.12,0x5a6470,-3,y,-.6);d.rotation.z=.8;const e=box(k,.12,.12,1.5,0x5a6470,-2.4,y+1,0);e.rotation.x=.8}
    const jib=dyn(k,-3,0);jib.position.y=16;box(jib,12,.5,.8,0x5a6470,4,0,0);box(jib,1.6,1.4,1.2,0x3a3a3a,-2.4,-1.4,0);box(jib,.06,7,.06,0x2b2118,8,-7,0);anim.push(t=>{jib.rotation.y=Math.sin(t*.3)*1.2});
    box(k,6,3,5,0xa5482f,2.5,0,1);for(const sx of [-.5,5.5])box(k,.15,6,.15,0x8a6a44,sx,0,-1.6)}}
- // 4. Marktplatz mit Brunnen
+ else{const q=placeFree(grid,22,12,Rr+14,CZ-10,40);if(q){fabrik(g,q[0],q[1],false);specials++}}
+ // 4. Marktplatz, Rathaus, Markthalle, Warenhaus
  {const q=placeFree(grid,8,8,9,CZ+6,10);if(q){const sq=grp(g,q[0],q[1],0,{n:'Brunnen',s:'Wasser, Stufe 1',t:'Der Marktbrunnen versorgt die Nachbarschaft. Später ersetzt ein Wasserwerk mit Leitungen die Brunnen.'});plane(sq,8,8,0x8f846f,0,0,0);const wl=dt(mesh(CYL,0x9a9182,sq));wl.scale.set(2.2,.8,2.2);wl.position.y=.4;const wt=dt(mesh(CYL,0x3f6f8f,sq));wt.scale.set(1.8,.1,1.8);wt.position.y=.82;dbox(sq,.3,1.8,.3,0x9a9182,0,.8,0)}}
+ {let q=late?placeFree(grid,18,18,-12,CZ-13,24):placeFree(grid,16,14,-12,CZ-10,20);if(q){rathaus(g,q[0],q[1]+(late?1:0),late);specials++}
+  if(late){q=placeFree(grid,18,12,-6,CZ+16,30);if(q){markthalle(g,q[0],q[1]);specials++}q=placeFree(grid,14,12,30,CZ+10,24);if(q){warenhaus(g,q[0],q[1]);specials++}}}
  // 5. Häuser entlang der Straßen, von innen nach außen, bis alle Einwohner wohnen
  const lots=[];const roadsList=[];
  for(const x of xs)roadsList.push({v:1,c:x,a:-21,b:CZ+Rr});
  roadsList.push({v:0,c:CZ,a:-Rr-6,b:Rr+6});roadsList.push({v:1,c:6,a:-17,b:CZ});
  for(let k=1;k*24<Rr;k++){roadsList.push({v:0,c:CZ+k*24,a:-Rr,b:Rr});if(CZ-k*24>-20)roadsList.push({v:0,c:CZ-k*24,a:-Rr,b:Rr})}
+ const crossX=xs.concat([6]),crossZ=[CZ];for(let k=1;k*24<Rr;k++)crossZ.push(CZ+k*24,CZ-k*24);
  for(const rd of roadsList)for(const side of [-1,1]){let u=rd.a;while(u<rd.b){const L=3.6+rnd()*1.8,D=4+rnd(),H=2.6+rnd()*1.2,m=u+L/2;
    const o={L,D,H,roofC:rnd()<.6?0x8b3a2a:0x4d5560};
-   o.fit=()=>{const L=o.L,D=o.D,dep=D+4,off=2.7+D/2;
-    if(!rd.v){o.x=m;o.z=rd.c+side*off;o.ry=side>0?0:Math.PI;o.r=side>0?[m-L/2,rd.c+2.6,m+L/2,rd.c+2.6+dep]:[m-L/2,rd.c-2.6-dep,m+L/2,rd.c-2.6]}
-    else{o.z=m;o.x=rd.c+side*off;o.ry=side>0?Math.PI/2:-Math.PI/2;o.r=side>0?[rd.c+2.6,m-L/2,rd.c+2.6+dep,m+L/2]:[rd.c-2.6-dep,m-L/2,rd.c-2.6,m+L/2]}};o.fit();
-   o.d=Math.hypot(o.x-CX,o.z-CZ)+rnd()*3;lots.push(o);u+=L+.4}}
+   o.fit=()=>{const L=o.L+.7,D=o.D,dep=D+4,off=2.7+D/2;
+    if(!rd.v){o.x=m;o.z=rd.c+side*(2.7+D/2);o.ry=side>0?0:Math.PI;o.r=side>0?[m-L/2,rd.c+1.9,m+L/2,rd.c+2.6+dep]:[m-L/2,rd.c-2.6-dep,m+L/2,rd.c-1.9]}
+    else{o.z=m;o.x=rd.c+side*(2.7+D/2);o.ry=side>0?Math.PI/2:-Math.PI/2;o.r=side>0?[rd.c+1.9,m-L/2,rd.c+2.6+dep,m+L/2]:[rd.c-2.6-dep,m-L/2,rd.c-1.9,m+L/2]}};o.fit();
+   {const cr=rd.v?crossZ:crossX;let best=1e9,cc=0;for(const c of cr){const dd=Math.abs(c-m);if(dd<best){best=dd;cc=c}}o.corner=best-L/2<4.5?Math.sign(cc-m)*(rd.v?-side:side):0}
+   o.main=!rd.v&&rd.c===CZ;o.d=Math.hypot(o.x-CX,o.z-CZ)+rnd()*3;lots.push(o);u+=L+.8}}
  lots.sort((a,b)=>a.d-b.d);
- let housed=0,count=0,maxD=12;
+ let housed=colonyCap,count=colonyN,maxD=12;
  for(const o of lots){if(housed>=pop)break;
-  o.kind=late?(o.d<Rr*.6?'tenement':rnd()<.55?'brick':'timber'):'timber';
-  const L0=o.L,D0=o.D;if(o.kind==='tenement'){o.D=6.5;o.fit()}
-  if(!grid.free(...o.r)){if(o.kind!=='tenement')continue;o.L=L0;o.D=D0;o.kind='brick';o.fit();if(!grid.free(...o.r))continue}
+  o.kind=late?(o.d<Rr*.38?(o.main&&rnd()<.75?'shop':'grunder'):o.d<Rr*.7?'tenement':rnd()<.55?'brick':'timber'):(o.d<Rr*(pop>5000?.6:.45)&&rnd()<(pop>5000?.9:.6)?'burgher':'timber');
+  if(late&&o.kind!=='shop'&&o.kind!=='grunder')o.corner=0;if(o.kind!=='timber'&&o.kind!=='brick')o.roofC=o.kind==='burgher'?o.roofC:C.slate;
+  const L0=o.L,D0=o.D;if(o.kind==='tenement'){o.D=6.5;o.fit()}else if(o.kind==='grunder'||o.kind==='shop'){o.D=7;o.fit()}
+  if(!grid.free(...o.r)){if(o.kind==='timber'||o.kind==='brick'||o.kind==='burgher')continue;o.L=L0;o.D=D0;o.kind='brick';o.corner=0;o.fit();if(!grid.free(...o.r))continue}
   grid.take(...o.r);house(g,o);housed+=KIND[o.kind].cap;count++;maxD=Math.max(maxD,o.d)}
  // 6. Felder, Höfe und Wald nur auf freiem Land außerhalb der Stadt
  const townR=maxD+8;let fields=0;
@@ -209,7 +343,7 @@ function tryTown(year,pop,Rr){
  for(const [o,sp] of [[0,2.2],[40,-1.8],[70,2]]){const cg=dt(dyn(g,0,0,{n:'Fuhrwerk',s:'Transport, Stufe 1',t:'Pferdekarren bringen Waren zum Markt. Langsam und teuer, bis die Eisenbahn kommt.'}));box(cg,2.2,.8,1.3,0x7a5a3a,0,.5,0);box(cg,2,.5,1.1,0xc9b25a,0,1.3,0);for(const [wx,wz] of [[-.7,.7],[.7,.7],[-.7,-.7],[.7,-.7]]){const w=mesh(CYL,0x3a2a1c,cg);w.scale.set(.9,.15,.9);w.rotation.x=Math.PI/2;w.position.set(wx,.45,wz)}
   const hs=new T.Group();hs.position.x=2;cg.add(hs);box(hs,1.6,.8,.6,0x5a3a22,0,.9,0);box(hs,.5,.9,.45,0x5a3a22,.9,1.4,0);
   const len=2*W;anim.push(t=>{const u=((t*sp+o)%len+len)%len;cg.position.set(-W+u,0,CZ+(sp>0?-.6:.6));cg.rotation.y=sp>0?0:Math.PI})}
- return {g,count,housed,fields}}
+ return {g,count,housed,fields,specials}}
 
 // ---------- Zusammenfassen: viele Teile werden zu wenigen Meshes (schnell auf dem iPad) ----------
 const pickMat=new T.MeshBasicMaterial(),v3=new T.Vector3(),v4=new T.Vector3();
@@ -244,9 +378,9 @@ plane(common,2*W+40,13,0x3f6f8f,0,-.02,-31).receiveShadow=true;plane(common,2*W+
 let town=null,townDet=[],townDyn=[],year=1836,detailOn=true;
 const DEF={1836:3000,1880:9000};
 function rebuild(pop){
- if(town){S.remove(town);town.traverse(o=>{if(o.isMesh&&o.geometry!==BOX&&o.geometry!==ROOF&&o.geometry!==CYL&&o.geometry!==CONE&&o.geometry!==ICO)o.geometry.dispose()})}
+ if(town){S.remove(town);town.traverse(o=>{if(o.isMesh&&!SHARED.has(o.geometry))o.geometry.dispose()})}
  const r=buildTown(year,pop);town=r.g;townDyn=detail.slice();townDet=bake(town);S.add(town);setDetail(detailOn);
- $('stat').textContent=`Jetzt: ${r.count} Gebäude für ${pop.toLocaleString('de-DE')} Einwohner, ${r.fields} Felder.`}
+ $('stat').textContent=`Jetzt: ${r.count} Wohnhäuser und ${r.specials} besondere Bauten für ${pop.toLocaleString('de-DE')} Einwohner, ${r.fields} Felder.`}
 function setYear(y){year=y;for(const k of [1836,1880])$('y'+k).setAttribute('aria-pressed',k===y);$('pop').value=DEF[y];$('popOut').textContent=DEF[y].toLocaleString('de-DE');$('info').style.display='none';rebuild(DEF[y])}
 function setDetail(on){detailOn=on;for(const m of townDet)m.visible=on;for(const m of townDyn)m.visible=on;$('dHi').setAttribute('aria-pressed',on);$('dLo').setAttribute('aria-pressed',!on)}
 $('y1836').onclick=()=>setYear(1836);$('y1880').onclick=()=>setYear(1880);
@@ -284,7 +418,7 @@ function pick(e){const r=canvas.getBoundingClientRect();v2.set((e.clientX-r.left
  for(const h of hits){let o=h.object,vis=true;for(let q=o.parent;q;q=q.parent)if(!q.visible)vis=false;if(!vis)continue;if(!o.userData.info&&!o.visible)continue;while(o&&!o.userData.info)o=o.parent;if(o){info=o.userData.info;break}}
  const ib=$('info');if(!info){ib.style.display='none';return}
  $('iName').textContent=info.n;$('iStage').textContent=info.s;$('iText').textContent=info.t;ib.style.display='block';
- if(info.saw)sawSound();else if(info.n.startsWith('Dom'))bell();else knock(info.n.includes('kran')?180:320)}
+ if(info.saw)sawSound();else if(info.n.startsWith('Dom')||info.bell)bell();else knock(info.n.includes('kran')?180:320)}
 
 // ---------- Größe und Schleife ----------
 const pxIn=$('px');let px=1;
