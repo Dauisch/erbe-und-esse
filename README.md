@@ -33,6 +33,7 @@ Stadtgenerator (keine Überlappung, alle Einwohner untergebracht, deterministisc
 
 ```
 godot --headless --path . --script res://tests/city_tests.gd
+godot --headless --path . --script res://tests/ai_tests.gd
 godot --headless --path . res://tests/city_smoke.tscn
 ```
 

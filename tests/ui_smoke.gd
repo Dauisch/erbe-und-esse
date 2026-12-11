@@ -81,6 +81,15 @@ func _ready() -> void:
 		ui._command({"type": "lobby", "law": opts[0][0], "option": opts[0][1]})
 		check(Game.sim.state.laws[opts[0][0]] == opts[0][1], "Gesetz geändert")
 	ui._toggle_politics()
+	# KI-Fenster und eine erfundene KI-Antwort (ohne Ollama)
+	ui._show_ki()
+	check(ui._overlay != null and ui._ki_status != null, "KI-Fenster offen")
+	var np: int = Game.sim.state.pending.size()
+	ui._ki.handle_content('{"title":"Test","text":"Ein Test.","choices":[{"label":"A","effects":[{"kind":"treasury","value":-100}]},{"label":"B","effects":[]}]}')
+	await get_tree().process_frame
+	check(Game.sim.state.pending.size() == np + 1, "KI-Ereignis als Entscheidung")
+	ui._ki.handle_content("Unsinn")
+	check(ui._dialog != null, "KI-Dialog wird gezeigt")
 	ui._toggle_language_test()
 	await get_tree().process_frame
 	if fails.is_empty():

@@ -93,6 +93,8 @@ func apply_command(cmd: Dictionary) -> bool:
 			return _cmd_landmark(String(cmd["id"]), String(cmd["region"]))
 		"lobby":
 			return _cmd_lobby(String(cmd["law"]), String(cmd["option"]))
+		"ai_event":
+			return add_ai_event(cmd["event"])
 		"event_choice":
 			return _cmd_event_choice(String(cmd["id"]), int(cmd["choice"]))
 		"add_tech":
@@ -677,10 +679,34 @@ func _age_effects() -> void:
 			state.effects.remove_at(i)
 
 
+## Ereignis aus der Geschichte oder von der KI
+func event(id: String) -> Dictionary:
+	if state.ai_events.has(id):
+		return state.ai_events[id]
+	return data.event(id)
+
+
+## Geprüftes KI-Ereignis (siehe ai_events.gd) als Nachricht und offene Entscheidung einreihen
+func add_ai_event(ev: Dictionary) -> bool:
+	if ev.get("choices", []).size() < 2:
+		return false
+	var id := "ki_%d_%d_%d" % [state.year, state.week, state.ai_events.size()]
+	var copy: Dictionary = ev.duplicate(true)
+	copy["id"] = id
+	copy["year"] = state.year
+	copy["week"] = state.week
+	state.ai_events[id] = copy
+	state.news.append({"id": id, "year": state.year, "week": state.week})
+	if state.news.size() > 30:
+		state.news.pop_front()
+	state.pending.append({"id": id, "weeks": 8})
+	return true
+
+
 func _cmd_event_choice(id: String, choice: int) -> bool:
 	for i in state.pending.size():
 		if state.pending[i]["id"] == id:
-			var ev: Dictionary = data.event(id)
+			var ev: Dictionary = event(id)
 			var choices: Array = ev.get("choices", [])
 			if choice < 0 or choice >= choices.size():
 				return false

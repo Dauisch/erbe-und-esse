@@ -33,6 +33,8 @@ var prestige: float = 0.0
 var events_done: Array = []
 var effects: Array = []
 var pending: Array = []
+## Von der KI geschriebene Ereignisse: id -> Ereignis (wie in history_1836.json)
+var ai_events: Dictionary = {}
 var news: Array = []
 ## Familie des Spielers (siehe dynasty.gd) und Familiennachrichten
 var family: Dictionary = {}
@@ -111,7 +113,7 @@ func date_text() -> String:
 func to_dict() -> Dictionary:
 	return {
 		"version": 2,
-		"year": year, "week": week, "treasury": treasury, "debt": debt, "prestige": prestige, "events_done": events_done, "effects": effects, "pending": pending, "news": news, "family": family, "family_news": family_news, "landmarks": landmarks, "laws": laws, "techs": techs,
+		"year": year, "week": week, "treasury": treasury, "debt": debt, "prestige": prestige, "events_done": events_done, "effects": effects, "pending": pending, "ai_events": ai_events, "news": news, "family": family, "family_news": family_news, "landmarks": landmarks, "laws": laws, "techs": techs,
 		"companies": companies, "company_ids": company_ids, "private_capital": private_capital, "price_index": price_index, "construction": construction,
 		"regions": regions, "region_ids": region_ids,
 		"prices": prices, "supply": supply, "demand": demand,
@@ -127,6 +129,7 @@ func from_dict(d: Dictionary) -> void:
 	events_done = d.get("events_done", [])
 	effects = d.get("effects", [])
 	pending = d.get("pending", [])
+	ai_events = d.get("ai_events", {})
 	news = d.get("news", [])
 	family = d.get("family", {})
 	family_news = d.get("family_news", [])

@@ -35,6 +35,10 @@ var _dialog: PanelContainer
 var _dialog_id := ""
 var _politics: PanelContainer
 var _overlay: Control
+const LlmClient := preload("res://src/ai/llm_client.gd")
+var _ki: Node
+var _ki_weeks := 0
+var _ki_status: Label
 var _selected := "koeln"
 
 
@@ -98,6 +102,11 @@ func _ready() -> void:
 	right.add_child(_label(tr("UI_MARKET"), 20, RED))
 	_market = _grid(right, 3)
 	Game.week_passed.connect(_refresh)
+	_ki = LlmClient.new()
+	add_child(_ki)
+	_ki.event_ready.connect(_on_ki_event)
+	_ki.failed.connect(_on_ki_failed)
+	Game.week_passed.connect(_ki_tick)
 	Game.speed_changed.connect(_on_speed)
 	_on_speed(Game.speed)
 	_refresh()
@@ -132,6 +141,9 @@ func _top_bar() -> Control:
 	var pol := _small_button(tr("UI_POLITICS"))
 	pol.pressed.connect(_toggle_politics)
 	bar.add_child(pol)
+	var ki := _small_button(tr("UI_AI"))
+	ki.pressed.connect(_show_ki)
+	bar.add_child(ki)
 	var save := _small_button(tr("UI_SAVE"))
 	save.pressed.connect(func(): _flash(tr("UI_SAVED") if Game.save_game(Game.MANUAL) else "Fehler"))
 	bar.add_child(save)
@@ -210,7 +222,7 @@ func _refresh_news() -> void:
 		_news.add_child(_label(tr("UI_NONE"), 15))
 	for i in range(s.news.size() - 1, maxi(-1, s.news.size() - 4), -1):
 		var n: Dictionary = s.news[i]
-		var ev: Dictionary = Game.sim.data.event(n["id"])
+		var ev: Dictionary = Game.sim.event(n["id"])
 		if ev.is_empty():
 			continue
 		_news.add_child(_label("%d: %s" % [int(n["year"]), ev["title"][_lang()]], 16, RED))
@@ -281,7 +293,7 @@ func _check_dialog() -> void:
 	if s.pending.is_empty() or _dialog != null:
 		return
 	_dialog_id = s.pending[0]["id"]
-	var ev: Dictionary = Game.sim.data.event(_dialog_id)
+	var ev: Dictionary = Game.sim.event(_dialog_id)
 	Game.set_speed(0)
 	_dialog = PanelContainer.new()
 	var sb := StyleBoxFlat.new()
@@ -335,6 +347,80 @@ func _make_overlay(width: float) -> VBoxContainer:
 	box.add_theme_constant_override("separation", 12)
 	card.add_child(box)
 	return box
+
+
+## KI-Ereignisse: Einstellungen und Testknopf
+func _show_ki() -> void:
+	var box := _make_overlay(640)
+	box.add_child(_label(tr("UI_AI_TITLE"), 26, RED))
+	box.add_child(_wrap(tr("UI_AI_HINT"), 15))
+	var url := LineEdit.new()
+	url.text = _ki.url
+	url.custom_minimum_size = Vector2(580, 40)
+	box.add_child(_label(tr("UI_AI_URL"), 15, RED))
+	box.add_child(url)
+	var model := LineEdit.new()
+	model.text = _ki.model
+	model.custom_minimum_size = Vector2(580, 40)
+	box.add_child(_label(tr("UI_AI_MODEL"), 15, RED))
+	box.add_child(model)
+	var auto := CheckBox.new()
+	auto.text = tr("UI_AI_AUTO")
+	auto.button_pressed = _ki.auto
+	auto.add_theme_font_size_override("font_size", 16)
+	box.add_child(auto)
+	var keep := func():
+		_ki.url = url.text.strip_edges()
+		_ki.model = model.text.strip_edges()
+		_ki.auto = auto.button_pressed
+		_ki.save_settings()
+	_ki_status = _wrap(tr("UI_AI_WAIT") if _ki.busy else "", 15, GREEN)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	box.add_child(row)
+	var test := _button(tr("UI_AI_TEST"))
+	test.pressed.connect(func():
+		keep.call()
+		_ki_request())
+	row.add_child(test)
+	var close := _button(tr("UI_CLOSE_PANEL"))
+	close.pressed.connect(func():
+		keep.call()
+		_close_overlay())
+	row.add_child(close)
+	box.add_child(_ki_status)
+
+
+func _ki_request() -> void:
+	if _ki.request_event(Game.sim):
+		_ki_set_status(tr("UI_AI_WAIT"), GREEN)
+
+
+func _ki_set_status(text: String, col: Color) -> void:
+	if _ki_status != null and is_instance_valid(_ki_status):
+		_ki_status.text = text
+		_ki_status.add_theme_color_override("font_color", col)
+
+
+func _ki_tick() -> void:
+	_ki_weeks += 1
+	if _ki.auto and not _ki.busy and _ki_weeks >= _ki.every_weeks and Game.sim.state.pending.is_empty():
+		_ki_weeks = 0
+		_ki.request_event(Game.sim)
+
+
+func _on_ki_event(ev: Dictionary) -> void:
+	_ki_weeks = 0
+	if Game.sim.apply_command({"type": "ai_event", "event": ev}):
+		_ki_set_status(tr("UI_AI_DONE"), GREEN)
+		if _overlay != null and _ki_status != null and is_instance_valid(_ki_status) and _ki_status.is_inside_tree():
+			_close_overlay()
+		_refresh()
+
+
+func _on_ki_failed(reason: String) -> void:
+	_ki_set_status(reason, RED)
+	_flash(reason, RED)
 
 
 func _close_overlay() -> void:

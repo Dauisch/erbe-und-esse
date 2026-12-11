@@ -235,3 +235,12 @@ UI_CLEAR_PAY,Entschädigung zahlen: %s Taler (Ansehen %d),Pay compensation: %s t
 UI_CLEAR_PROMISE,Neues Haus versprechen: jetzt %s Taler (Ansehen %d). Nach einem Jahr steht das Haus und das Ansehen kommt doppelt zurück.,Promise a new house: %s thaler now (prestige %d). After a year the house stands and the prestige comes back twice.
 UI_CLEAR_FORCE,Ohne Einigung räumen: %s Taler (Ansehen %d),Evict without agreement: %s thaler (prestige %d)
 UI_CLEARED,Das Haus ist abgerissen. Der freie Bauplatz hat einen Zaun.,The house is gone. The free plot has a fence.
+UI_AI,KI,AI
+UI_AI_TITLE,KI-Ereignisse (lokales Modell),AI events (local model)
+UI_AI_HINT,Eine KI auf deinem Rechner (z. B. Ollama mit Qwen) schreibt neue Ereignisse passend zum Spielstand. Die Wirkungen sind begrenzt. Ollama muss laufen.,An AI on your computer (e.g. Ollama with Qwen) writes new events that fit the game. Effects are limited. Ollama must be running.
+UI_AI_URL,Adresse,Address
+UI_AI_MODEL,Modell,Model
+UI_AI_AUTO,Automatisch etwa zweimal im Jahr ein KI-Ereignis,Automatic AI event about twice a year
+UI_AI_TEST,Jetzt ein Ereignis schreiben lassen,Write an event now
+UI_AI_WAIT,Die KI schreibt ... das kann ein bis zwei Minuten dauern.,The AI is writing ... this can take a minute or two.
+UI_AI_DONE,Fertig: neues Ereignis.,Done: new event.
