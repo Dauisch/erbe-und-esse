@@ -26,8 +26,10 @@ var houses: Array = []         # {kind,x,z,ry,L,D,H,gable,inner,roof,main,corner
 var specials: Array = []       # {type,x,z,ry,...}
 var fields: Array = []         # {x,z,c}
 var trees: Array = []          # {x,z,s}
+const SMOKE_R := 26.0          # so weit reicht der Rauch einer Fabrik
 const PLOT_W := 7.0           # Grundstück eines eigenen Betriebs (Breite, Tiefe)
 const PLOT_D := 6.0
+var cleared_lots: Array = []   # geräumte, noch leere Grundstücke (Vector2)
 var walls: Array = []          # {x,z,ry}
 
 
@@ -295,6 +297,7 @@ func generate(year: int, pop: int, p_rr: float, opts: Dictionary) -> void:
 	late = year >= 1880
 	Rr = p_rr
 	rng.seed = year * 31 + pop + int(opts.get("seed", 0))
+	cleared_lots = []
 	grid.resize(N * N)
 	grid.fill(0)
 	Rw = maxf(44.0, minf(88.0, 20.0 + sqrt(pop / 3.0 if late else float(pop)) * 0.75))
@@ -353,6 +356,13 @@ func generate(year: int, pop: int, p_rr: float, opts: Dictionary) -> void:
 		if at != null:
 			specials.append({"type": "own_works", "x": at.x, "z": at.y, "ry": 0.0, "late": late, "bld": pl["type"], "cat": pl.get("cat", "industry")})
 			_access_road(at)
+	# geräumte Grundstücke bleiben frei, bis dort gebaut wird
+	for cl in opts.get("cleared", []):
+		var x0: float = float(cl[0])
+		var z0: float = float(cl[1])
+		var lot: Variant = place_free(6.0, 6.0, x0, z0, 4)
+		if lot != null:
+			cleared_lots.append(lot)
 	# Mauer mit Toren (1836) bzw. Ring mit Torburgen und Bäumen (1880)
 	var wall_r := Rw + (6.5 if late else 4.0)
 	var te := asin(maxf(-1.0, (-18.5 - M.y) / wall_r))
@@ -466,8 +476,21 @@ func generate(year: int, pop: int, p_rr: float, opts: Dictionary) -> void:
 	_fields(M, max_d + 8, -22.0, float(W - 8), 0.9)
 
 
+## Rauch: Fabriken, Zechen und eigene Betriebe in der Nähe. Dort wohnen nur Arme (billig, aber ungern).
+func _smoky(o: Dictionary) -> bool:
+	var p := Vector2(o.x, o.z)
+	for sp in specials:
+		if sp.type in ["factory", "mine", "gasworks", "engine_works"] or (sp.type == "own_works" and sp.get("cat", "") != "agriculture"):
+			if p.distance_to(Vector2(sp.x, sp.z)) < SMOKE_R:
+				return true
+	return false
+
+
 func _kind_for(o: Dictionary, dr: float) -> String:
 	var r := rnd()
+	if _smoky(o):
+		o.dist = "work"
+		return ("tenement" if r < 0.6 else "timber") if late else "timber"
 	if late and o.dist == "villa":
 		return "villa"
 	if late and o.dist == "work":

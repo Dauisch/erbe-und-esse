@@ -51,6 +51,30 @@ func _ready() -> void:
 		var paid: float = money - Game.sim.state.treasury
 		if paid <= 3.0 * Game.sim.build_cost(bid):
 			fails.append("%s: Bodenpreis fehlt" % rid)
+		# Abriss mit Versprechen: Bauplatz mit Zaun, Ansehen sinkt erst und kommt nach einem Jahr zurück
+		var house: Variant = null
+		for e in scene._view.pick:
+			if e.key in scene.HOUSE_KINDS and Vector2(e.pos.x, e.pos.z).length() < 60:
+				house = e
+				break
+		if house == null:
+			fails.append("%s: kein Haus zum Abreißen" % rid)
+		else:
+			Game.sim.state.prestige = 10.0
+			scene._clear_here("promise", house.pos)
+			await get_tree().process_frame
+			if scene._layout.cleared_lots.is_empty():
+				fails.append("%s: Bauplatz fehlt nach Abriss" % rid)
+			if not is_equal_approx(Game.sim.state.prestige, 9.0):
+				fails.append("%s: Ansehen nach Abriss %.1f" % [rid, Game.sim.state.prestige])
+			for w in 53:
+				Game.sim.tick()
+			if Game.sim.state.prestige < 10.5:
+				fails.append("%s: Versprechen nicht eingelöst (%.1f)" % [rid, Game.sim.state.prestige])
+			scene._open_clear_menu(house.pos, Vector2(300, 300))
+			if scene._menu == null:
+				fails.append("%s: Abriss-Menü fehlt" % rid)
+			scene._close_menu()
 		scene._open_menu(Vector3(60, 0, 40), Vector2(400, 300))
 		if scene._menu == null:
 			fails.append("%s: Baumenü fehlt" % rid)

@@ -229,3 +229,9 @@ UI_NOTHING_TO_BUILD,Hier ist nichts mehr frei.,Nothing left to build here.
 UI_BUILT,%s gebaut. Die grüne Fahne zeigt deinen Betrieb.,%s built. The green flag marks your business.
 UI_SITE_RIVER,Am Fluss: Schiffe bringen Rohstoffe (+10 % Ertrag),By the river: ships bring materials (+10 % output)
 UI_SITE_RAIL,An der Bahn: billiger Transport (+10 % Ertrag),By the railway: cheaper transport (+10 % output)
+FAM_PROMISE,Versprechen gehalten: Neue Häuser in %s sind fertig. Die Leute danken es dir.,Promise kept: the new houses in %s are finished. People are grateful.
+UI_CLEAR_HEAD,Abreißen? Hier wohnt eine Familie. Was bietest du ihr an?,Demolish? A family lives here. What do you offer them?
+UI_CLEAR_PAY,Entschädigung zahlen: %s Taler (Ansehen %d),Pay compensation: %s thaler (prestige %d)
+UI_CLEAR_PROMISE,Neues Haus versprechen: jetzt %s Taler (Ansehen %d). Nach einem Jahr steht das Haus und das Ansehen kommt doppelt zurück.,Promise a new house: %s thaler now (prestige %d). After a year the house stands and the prestige comes back twice.
+UI_CLEAR_FORCE,Ohne Einigung räumen: %s Taler (Ansehen %d),Evict without agreement: %s thaler (prestige %d)
+UI_CLEARED,Das Haus ist abgerissen. Der freie Bauplatz hat einen Zaun.,The house is gone. The free plot has a fence.

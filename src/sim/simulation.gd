@@ -87,6 +87,8 @@ func apply_command(cmd: Dictionary) -> bool:
 			return _cmd_loan(float(cmd["amount"]))
 		"repay":
 			return _cmd_repay(float(cmd["amount"]))
+		"clear":
+			return _cmd_clear(String(cmd["region"]), cmd["pos"], String(cmd.get("deal", "pay")))
 		"landmark":
 			return _cmd_landmark(String(cmd["id"]), String(cmd["region"]))
 		"lobby":
@@ -241,6 +243,54 @@ func _cmd_build(region_id: String, building_id: String, pos: Array = [], land: f
 			r["plots"] = []
 		r["plots"].append({"type": building_id, "x": float(pos[0]), "z": float(pos[1]), "year": state.year})
 	return true
+
+
+## Abriss eines Wohnhauses, um Platz zu schaffen. Mit den Bewohnern wird verhandelt:
+## "pay" = Entschädigung zahlen, "promise" = neues Haus versprechen (später bezahlt, Ansehen kommt zurück),
+## "force" = ohne Einigung räumen (kostet viel Ansehen).
+func _cmd_clear(region_id: String, pos: Array, deal: String) -> bool:
+	if not state.regions.has(region_id) or pos.size() != 2:
+		return false
+	var c: Dictionary = clear_terms(deal)
+	if state.treasury < float(c["cost"]):
+		return false
+	state.treasury -= float(c["cost"])
+	state.prestige = maxf(0.0, state.prestige + float(c["prestige"]))
+	var r: Dictionary = state.regions[region_id]
+	if not r.has("cleared"):
+		r["cleared"] = []
+	r["cleared"].append([float(pos[0]), float(pos[1])])
+	if deal == "promise":
+		if not r.has("promises"):
+			r["promises"] = []
+		r["promises"].append({"due": state.year * 52 + state.week + 52})
+	return true
+
+
+## Kosten und Ansehen je Verhandlungsergebnis
+func clear_terms(deal: String) -> Dictionary:
+	match deal:
+		"pay":
+			return {"cost": CLEAR_PAY, "prestige": 0.0}
+		"promise":
+			return {"cost": CLEAR_PAY * 0.4, "prestige": -1.0, "later": CLEAR_PAY * 0.8, "back": 2.0}
+		_:
+			return {"cost": 0.0, "prestige": -4.0}
+
+
+## Versprochene Häuser nach einem Jahr bauen: kostet den Rest, bringt Ansehen zurück
+func _check_promises() -> void:
+	var now: int = state.year * 52 + state.week
+	for rid in state.region_ids:
+		var r: Dictionary = state.regions[rid]
+		var list: Array = r.get("promises", [])
+		for i in range(list.size() - 1, -1, -1):
+			if int(list[i]["due"]) <= now:
+				var t: Dictionary = clear_terms("promise")
+				state.treasury -= float(t["later"])
+				state.prestige += float(t["back"])
+				state.family_news.append({"key": "promise", "name": rid, "year": state.year})
+				list.remove_at(i)
 
 
 ## Bodenpreis: am Stadtrand nichts extra, am Marktplatz die Hälfte der Baukosten dazu
@@ -542,6 +592,7 @@ func law_support(law_id: String, option_id: String) -> float:
 
 const LOBBY_PRESTIGE := 10.0
 const SITE_MAX := 1.2             # bester Standortvorteil (Fluss + Bahn)
+const CLEAR_PAY := 2500.0          # Entschädigung für eine Familie, die ihr Haus räumt
 const LAND_PRICE := 0.5            # Aufschlag für ein Grundstück am Marktplatz (Anteil der Baukosten)
 const FAMILY_UPKEEP := 30.0        # Taler pro Woche für den Haushalt der Familie
 const FAMILY_SPEND := 0.002        # dazu 0,2 % der Kasse pro Woche (etwa 10 % im Jahr)
@@ -806,6 +857,7 @@ func tick() -> void:
 		_invest()
 
 	_age_effects()
+	_check_promises()
 	_build_landmarks()
 	state.week += 1
 	if state.week > state.WEEKS_PER_YEAR:

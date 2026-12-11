@@ -30,6 +30,7 @@ const INFO := {
 	"gate": ["Stadttor", "Befestigung", "Durch die Tore führen die Landstraßen in die Stadt. 1880 bleiben einige als Denkmal am Ring stehen."],
 	"rail": ["Eisenbahn", "Transport", "Bringt Kohle aus dem Ruhrgebiet und nimmt Waren mit."],
 	"station": ["Bahnhof", "Transport", "Hier kommen Reisende und Waren an. Um den Bahnhof entsteht ein Geschäftsviertel."],
+	"bauplatz": ["Freier Bauplatz", "geräumt", "Hier stand ein Wohnhaus. Im Baumodus kannst du hier bauen."],
 	"own_works": ["Dein Betrieb", "Familienbesitz", "Hier steht ein Betrieb deiner Familie. Die grüne Fahne zeigt es an."],
 	"factory": ["Fabrik", "Industrie", "Dampfmaschinen treiben die Maschinen an. Braucht Kohle und viele Arbeiter."],
 	"mine": ["Zeche", "Bergbau", "Der Förderturm hebt die Kohle aus großer Tiefe."],
@@ -152,6 +153,14 @@ func build(p_layout) -> void:
 	else:
 		bx(flat, 2 * w + 40, 0.05, 4, Color("4a7a96"), 0, -0.07, -26)
 		bx(flat, 2 * w + 40, 0.05, 1, Color("8fa86a"), 0, -0.09, -23.6)
+	# geräumte Bauplätze: Zaun aus Latten
+	for c in layout.cleared_lots:
+		for k in 4:
+			var a := k * PI / 2.0
+			var t2 := Transform3D(Basis(Vector3.UP, a), Vector3(c.x, 0, c.y))
+			bx(t2, 5.8, 0.9, 0.1, C.wood, 0, 0, 2.9)
+		bx(flat, 5.6, 0.04, 5.6, Color("9c8a66"), c.x, -0.03, c.y)
+		pick.append({"pos": Vector3(c.x, 1, c.y), "r": 3.5, "key": "bauplatz", "bld": ""})
 	for s in layout.roads:
 		var r: Array = layout.seg_rect(s)
 		var length := Vector2(s.x1 - s.x0, s.z1 - s.z0).length()

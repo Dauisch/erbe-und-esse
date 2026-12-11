@@ -259,6 +259,8 @@ func _refresh_dynasty() -> void:
 				txt = tr("FAM_MARRIAGE") % [n["name"], n["other"]]
 			"birth":
 				txt = tr("FAM_BIRTH") % [n["name"], n["parent"]]
+			"promise":
+				txt = tr("FAM_PROMISE") % tr("REGION_" + String(n["name"]).to_upper())
 			"extinct":
 				txt = tr("FAM_EXTINCT") % [n["name"]]
 			"landmark":

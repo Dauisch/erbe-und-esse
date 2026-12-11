@@ -173,6 +173,7 @@ func city_opts() -> Dictionary:
 	for pl in g.sim.family_plots(region):
 		plots.append({"type": pl["type"], "x": pl["x"], "z": pl["z"], "cat": g.sim.data.buildings[pl["type"]]["category"]})
 	o["plots"] = plots
+	o["cleared"] = g.sim.state.regions[region].get("cleared", [])
 	return o
 
 
@@ -246,7 +247,7 @@ func _pan(rel: Vector2) -> void:
 
 
 ## Geräusch je Gebäudetyp (selbst erzeugt mit tools/make_sounds.py)
-const SOUNDS := {"sawmill": "saege", "factory": "hammer", "engine_works": "hammer", "mine": "hammer", "dom": "glocke", "church": "glocke", "townhall": "glocke",
+const SOUNDS := {"bauplatz": "hammer", "sawmill": "saege", "factory": "hammer", "engine_works": "hammer", "mine": "hammer", "dom": "glocke", "church": "glocke", "townhall": "glocke",
 	"fountain": "wasser", "watertower": "wasser", "harbour": "wasser", "well": "wasser", "station": "pfeife", "rail": "pfeife", "gasworks": "pfeife"}
 var _player: AudioStreamPlayer
 
@@ -273,8 +274,11 @@ func _tap(pos: Vector2) -> void:
 	var hit := from + dir * (-from.y / dir.y)
 	_close_menu()
 	var info: Array = _view.info_at(hit)
-	if _build_mode and info.is_empty():
+	if _build_mode and (info.is_empty() or _view.last_key == "bauplatz"):
 		_open_menu(hit, pos)
+		return
+	if _build_mode and _view.last_key in HOUSE_KINDS:
+		_open_clear_menu(hit, pos)
 		return
 	_info.text = tr("UI_CITY_HELP") if info.is_empty() else "%s\n%s\n\n%s" % info
 	if not info.is_empty():
@@ -300,6 +304,53 @@ func site_value(hit: Vector3) -> Dictionary:
 			out["rail"] = true
 	out["factor"] = 1.0 + (0.1 if out["river"] else 0.0) + (0.1 if out["rail"] else 0.0)
 	return out
+
+
+const HOUSE_KINDS := ["timber", "burgher", "brick", "grunder", "shop", "villa", "tenement"]
+
+
+## Abriss: mit den Bewohnern verhandeln (Entschädigung, neues Haus versprechen, räumen)
+func _open_clear_menu(hit: Vector3, screen: Vector2) -> void:
+	var g = get_node_or_null("/root/Game")
+	if g == null:
+		return
+	var sim = g.sim
+	_menu = PanelContainer.new()
+	_menu.add_theme_stylebox_override("panel", _paper())
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 6)
+	_menu.add_child(box)
+	var head := Label.new()
+	head.text = tr("UI_CLEAR_HEAD")
+	head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	head.custom_minimum_size = Vector2(360, 0)
+	head.add_theme_color_override("font_color", RED)
+	head.add_theme_font_size_override("font_size", 17)
+	box.add_child(head)
+	for deal in ["pay", "promise", "force"]:
+		var t: Dictionary = sim.clear_terms(deal)
+		var b := Button.new()
+		b.text = tr("UI_CLEAR_" + deal.to_upper()) % [_num(float(t["cost"])), int(t["prestige"])]
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b.custom_minimum_size = Vector2(360, 48)
+		b.add_theme_font_size_override("font_size", 15)
+		b.disabled = sim.state.treasury < float(t["cost"])
+		b.pressed.connect(func(): _clear_here(deal, hit))
+		box.add_child(b)
+	add_child(_menu)
+	var vs := get_viewport_rect().size
+	_menu.position = Vector2(clampf(screen.x + 12, 0, vs.x - 400), clampf(screen.y - 40, 70, vs.y - 260))
+
+
+func _clear_here(deal: String, hit: Vector3) -> void:
+	var g = get_node("/root/Game")
+	var ok: bool = g.command({"type": "clear", "region": region, "pos": [hit.x, hit.z], "deal": deal})
+	_close_menu()
+	if ok:
+		_play_sound("factory")
+		_rebuild()
+		_info.text = tr("UI_CLEARED")
 
 
 func _close_menu() -> void:

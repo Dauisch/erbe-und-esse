@@ -63,7 +63,7 @@ Regeln in `docs/stadtgenerator.md`, Stile in `docs/baustile.md`. Kurz: nichts ü
 7. Nur ein eigener Spielstand plus ein automatischer (Jahreswechsel). Mehrere Plätze später.
 
 **Stadt**
-- Spieler baut selbst in der Stadt: **Grundstücke fertig** (Knopf „Bauen“ in der Stadtansicht, auf freien Platz tippen, Liste nach Rendite, Bodenpreis bis +50 % am Marktplatz, eigener Betrieb mit grüner Fahne; gespeichert in `regions[].plots`, Generator setzt ihn auf den nächsten freien 7 × 6-m-Platz). Offen: Straßen selbst ziehen, Standortvorteile (Fluss, Bahn), Abriss, Viertel/Rauch – Fragen 1–6 an Luis vom 11.12. mittags.
+- Spieler baut selbst in der Stadt (Knopf „Bauen“): freien Platz antippen → Liste nach Rendite, Bodenpreis bis +50 % am Markt, Standortvorteil Fluss/Bahn je +10 % (`b.site`), eigener Betrieb mit grüner Fahne (`regions[].plots`), geschwungene Zufahrt zur nächsten Straße (Bürgermeister baut sie, noch kostenlos). Haus antippen → Abriss mit Verhandlung: Entschädigung 2.500, Versprechen (1.000 jetzt, −1 Ansehen, nach 1 Jahr 2.000 + 2 Ansehen zurück), räumen (−4 Ansehen); Bauplatz mit Zaun (`regions[].cleared`). Im Rauch (26 m um Fabriken/Zechen/eigene Betriebe) nur billige Mietshäuser. Offen: Straßen selbst zeichnen (Bürgermeister-Rolle), Rollen/Verträge/Zeitung/Wahl, Mieten und Schichten.
 - Viertel und feste Bauten je Stadt mit Quelle in die Kartendaten. Befestigung 1836 je Stadt: Mauer (Köln, Aachen, Soest, Dortmund …), Promenade (Münster, Düsseldorf, Bonn), offen (Elberfeld, Bochum).
 - Weitere Stil-Presets (Hanse, Preußen, Sachsen, Süd, Südwest).
 - Geräusche beim Antippen sind da (selbst erzeugt: Säge, Hammer, Glocke, Wasser, Pfeife, Tür; `tools/make_sounds.py`). Musik und Umgebungsgeräusche fehlen.
