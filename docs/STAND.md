@@ -1,6 +1,6 @@
 # Projektstand „Erbe & Esse“ (kompakt)
 
-Stand 10.12.2026. Diese Datei ist der Einstieg für jede neue Sitzung: erst hier lesen, dann nur die verlinkten Dateien, die man braucht.
+Stand 11.12.2026. Diese Datei ist der Einstieg für jede neue Sitzung: erst hier lesen, dann nur die verlinkten Dateien, die man braucht.
 
 ## Links
 - Repo: https://github.com/Dauisch/erbe-und-esse (privat, Push auf `main` erlaubt)
@@ -28,9 +28,9 @@ Stand 10.12.2026. Diese Datei ist der Einstieg für jede neue Sitzung: erst hier
 | Phase | Inhalt | Stand |
 |---|---|---|
 | 0 | Godot-Gerüst, Datenformat, Repo, Probebild | ✓ fertig |
-| 1 | Wirtschaft ohne Grafik, Balance mit Diagrammen | großteils fertig, Rest siehe unten |
-| 2 | Prototyp Stadt in Godot: Straßen, Grundstücke, sichtbare Produktion, iPad-Bedienung | offen |
-| 3 | MVP „Kohle und Dom“: Karte + Stadt + Dynastie + Wahrzeichen + erste KI-Ereignisse, 1836–1871 in 2 Std. | offen |
+| 1 | Wirtschaft ohne Grafik, Balance mit Diagrammen | ✓ fertig (Nacht 10./11.12.) |
+| 2 | Prototyp Stadt in Godot: Straßen, Grundstücke, sichtbare Produktion, iPad-Bedienung | großteils: Stadt wird gezeigt, Spieler baut noch nicht selbst darin |
+| 3 | MVP „Kohle und Dom“: Karte + Stadt + Dynastie + Wahrzeichen + erste KI-Ereignisse, 1836–1871 in 2 Std. | viel schon da (siehe unten), KI-Ereignisse fehlen |
 | 4 | Ganz Deutschland (~300 Regionen), Zollverein, Bahn, Reichsgründung, Politik, Börse, CO2 | offen |
 | 5 | Welt, Handel, Militär, Kolonien, KI-Gespräche | offen |
 | 6 | 1.0: Schlachten, Tutorial, Feinschliff, evtl. Stores | offen |
@@ -38,41 +38,51 @@ Stand 10.12.2026. Diese Datei ist der Einstieg für jede neue Sitzung: erst hier
 
 MVP-Umfang: 25 Regionen Rheinland/Westfalen, ~25 Güter, 15 Betriebstypen mit 3 Stufen, 1 Kernstadt, 3 ansehbare Städte, 20 Gebäudetypen, 3 Schichten, Dynastie (Oberhaupt, Erbe, Sitz, 3 Eigenschaften), Kölner Dom + 2 eigene Wahrzeichen, 4 Gesetze, 3 Interessengruppen. Kein Krieg.
 
-## Was es gibt (Code)
-- `src/sim/simulation.gd`: Wochen-Takt. Preise, Bedarf (elastisch), Löhne = 1,5 × Preisindex, Import 60 % der Lücke, Export mit `export_cap`/`export_share`, Investoren (Firmen + „others“, Kapitalgrenze 300.000), Bauen nur bei Knappheit (Preis ≥ 0,95 × Index, 1 Bau je Gut/Region/Monat, MIN_ROI 0,25), Baukosten = 30 Wochen Umsatz, Upgrades, Schließen bei Verlust, Ausschüttung 1 %/Woche, Baustellen mit Material über 26 Wochen, Techniken nach historischem Jahr mit Zusatznachfrage, Zuwanderung 1,5 %/Jahr nach Beschäftigung, Abwanderung aus Regionen mit wenig Arbeit, Dienstleistungsstellen (`hub`), Kapazität (Boden 1,5 je Punkt, Flöz 6 je Punkt, Fluss 8 Plätze), Regionsbonus, Standortfaktor (`prefers` Kohle, Ballung bis +60 %).
-- Daten: 30 Güter, 24 Betriebstypen, 11 Techniken (1838–1865), 12 Regionen mit echten Einwohnern 1836 und 1880, 4 echte Firmen (Haniel, Krupp, Stinnes, Harkort).
-- UI: einfacher Bildschirm mit Datum, Tempo, Markt- und Regionstabelle. Speichern/Laden JSON (Format v2).
-- Tests: `tests/run_tests.gd`, Balance: `tests/balance_run.gd` + `tools/balance_charts.py`, Ergebnis `docs/balance/README.md`.
-- Godot im Container: `/tmp/godot/Godot_v4.6-stable_linux.x86_64` (geht verloren, neu von github.com laden). Vorher `--check-only`, Parse-Fehler lassen Godot hängen. Typen explizit angeben.
+## Was es gibt (Stand 11.12.2026 morgens)
+**Spiel (`src/ui/main.gd`)**: Startbildschirm mit Ziel, Leiste (Datum, Vermögen, Einkommen, Kredit, Ansehen, Tempo, Politik, Speichern/Laden, Sprache), links Karte + Regionen, Mitte Region mit Betrieben (ausbauen/abreißen), Bauliste mit Rendite, Wahrzeichen, „Stadt ansehen“, rechts Nachrichten, Familie, eigene Betriebe, Kredit, Firmen, Markt. Ereignis-Fenster mit Entscheidungen (Spiel pausiert). Politik-Fenster. Bilanz 1880 mit Rangliste, danach weiterspielen. Automatisch speichern zu jedem Jahreswechsel.
+**Simulation (`src/sim/`)**: Wochen-Takt, Preise, elastischer Bedarf, Löhne nach Preisindex, Import/Export (Weltmarkt sättigt weich), Investoren (Firmen + Kleinbesitzer), Baukosten = 90 Wochen Umsatz (Renditen 10–40 %/Jahr), Firmenkredite, Gründungen (Bayer 1863, Hoesch 1871, Thyssen 1871), Spezialitäten (Krupp Stahl, Bayer Farben, Harkort Maschinen), Hütten/Stahlwerke der KI nur bei Kohle oder Erz, Zuwanderung nach Gewerbe-Arbeit (Hofarbeit zählt kaum), gleitende Abwanderung, Handelszentren (`hub`), Techniken, 18 historische Ereignisse 1838–1880 (3 mit Wahl), Dynastie (`dynasty.gd`: Tod, Erbfolge, Heirat, Geburt, 6 Eigenschaften), Haushaltskosten der Familie (30 + 0,2 % der Kasse pro Woche), Kredit (30.000 + 30 % vom Betriebswert, 5 %), Ansehen, 4 Wahrzeichen, 4 Gesetze + 3 Interessengruppen mit Lobby (10 Ansehen + 5.000 Taler).
+**Stadt (`src/city/`)**: Generator aus dem Probebild nach Godot übertragen, MultiMesh, Pixel-Filter 1–4, drehbare Kamera, Antippen zeigt Infos. Hängt an der Region: Fluss, Zechen, Fabriken nach Industrie, Bahn, gebaute Wahrzeichen, Größe nach Einwohnern, Stil 1880 ab Spieljahr 1870. Köln mit Dom und Deutz. Bauweise je Landschaft: bergisch (Schiefer: Elberfeld, Siegen), westfälisch (Backstein: Münster, Soest, Dortmund, Bochum, Essen), sonst rheinisch. Jede Stadt eigener Grundriss.
+**Daten**: 30 Güter, 24 Betriebstypen, 12 Regionen, 7 echte Firmen, fiktive Familie Hagedorn (Duisburg, Ziegelei, Start 40.000 Taler).
+**Tests**: `run_tests.gd`, `city_tests.gd`, `ui_smoke.tscn`, `city_smoke.tscn`, `long_smoke.tscn` (bis 1881 mit Oberfläche), `player_bot.gd` (ist das Ziel erreichbar?), `balance_run.gd` + `tools/balance_charts.py`. Bildschirmfotos: `tools/screenshot.tscn` (siehe README).
+**Godot im Container**: `/tmp/godot/Godot_v4.6-stable_linux.x86_64` (geht verloren, neu von github.com laden). Vorher `--check-only`, Parse-Fehler lassen Godot hängen. Typen explizit angeben. Szenen-Tests: Ausgabe nach „SCRIPT ERROR“ durchsuchen. Balance-Lauf mit `--script`, nicht als Szene (hängt sonst).
 
-## Balance (Lauf 3, 1880 gegen echte Zahlen)
-Köln 98 %, Bonn 113 %, Düsseldorf 89 %, Elberfeld 71 %, Duisburg 99 %, Essen 86 %, Bochum 101 %, Dortmund 65 %, Münster 101 %.
+## Balance (Lauf 6, 1880 gegen echte Zahlen)
+Köln 93 %, Bonn 115 %, Düsseldorf 90 %, Elberfeld 84 %, Duisburg 93 %, Essen 89 %, Bochum 98 %, Dortmund 110 %, Münster 91 %. Spieler-Bot 1880: 18 Mio. Taler, knapp vor Haniel (14–17 Mio.). Details `docs/balance/README.md`.
 
-## Stadtansicht (Probebild, Regeln gelten für alle Städte)
-Regeln in `docs/stadtgenerator.md`, Stile in `docs/baustile.md`. Kurz: nichts überlappt (Belegungsraster), alle Straßen verbunden (Breitensuche ab Markt), radial-konzentrisch statt Raster, Markt + Hauptstraße + Brücke + Mauer (1836) bzw. Ring (1880), innen dicht, außen Gärten, Stilmix mit Varianten, 1880 nicht nur hohe Häuser, Viertel (Arbeiter/Geschäft/Villen) nur wo historisch belegt, reine Büroviertel erst ab 1920er. Brückenkopf-Ort gegenüber (Köln: Deutz mit Festung, Alt St. Heribert, ab 1872 Gasmotorenfabrik). Häuserzahl folgt Einwohnern, Felder weichen nach außen. Testwerkzeuge (nicht im Repo): Node-Harness mit three@0.128, Screenshots mit Playwright.
+## Stadtansicht (Regeln gelten für alle Städte)
+Regeln in `docs/stadtgenerator.md`, Stile in `docs/baustile.md`. Kurz: nichts überlappt (Belegungsraster), alle Straßen verbunden (Breitensuche ab Markt), radial-konzentrisch statt Raster, Markt + Hauptstraße + Brücke + Mauer (1836) bzw. Ring (1880), innen dicht, außen Gärten, Stilmix mit Varianten, 1880 nicht nur hohe Häuser, Viertel nur wo historisch belegt, reine Büroviertel erst ab 1920er. Brückenkopf-Ort gegenüber (Köln: Deutz).
 
 ## Offen und halb geplant (nichts davon vergessen)
-**Phase 1 Rest**
-1. Dortmund und Elberfeld zu klein: Hoesch 1871/Union als Treiber, Bandweberei, Barmer Maschinenbau.
-2. Krupp wächst nicht (Kasse zu klein): Kredite/Banken oder Staatsaufträge (Schienen, Kanonen).
-3. Firmen horten Geld (Haniel > 14 Mio.): Obergrenze oder Anlage in Banken/Aktien.
-4. Stahlpreis vor 1862 zu niedrig (kaum Puddelstahl-Nachfrage).
-5. Atlas-Daten: Fruchtbarkeit und Lagerstätten aus echten Quellen (Bodenkarten, Flözkarten) statt Schätzwerten.
-6. Aachen, Soest, Siegen: Einwohner 1880 mit Quellen belegen (`docs/quellen.md`).
-7. Leichte Deflation (Preise 60–90 % vom Grundpreis).
-8. Spielbare Version nach Phase 1 (Luis will nach jeder Phase etwas Spielbares): Markt-/Regionsbildschirm mit Baubefehlen für den Spieler.
-9. MVP-Ziel 25 Regionen statt 12.
+**Wirtschaft**
+1. Krupp bleibt klein (historisch 1880 der größte Betrieb): Staatsaufträge (Schienen, Kanonen) oder Bankkredite. Bayer wächst nach der Gründung kaum.
+2. Firmen horten Geld (Haniel 2 Mio. Kasse): Anlage in Banken/Aktien (später Börse).
+3. Atlas-Daten: Fruchtbarkeit und Lagerstätten aus echten Quellen statt Schätzwerten. Aachen, Soest, Siegen 1880 mit Quellen belegen.
+4. Leichte Deflation (Preise 75–90 % vom Grundpreis).
+5. MVP-Ziel 25 Regionen statt 12.
+6. 3 Bevölkerungsschichten (Arbeiter, Bürger, Oberschicht) fehlen noch.
+7. „Speichern“ und das automatische Speichern nutzen denselben Platz (ein Spielstand).
 
-**Stadt (Phase 2)**
-- Generator von JavaScript-Probebild nach Godot übertragen (`src/city/`).
-- Brückenkopf-Orte und feste Bauten je Stadt in die Kartendaten (bisher nur im Probebild fest für Köln/Deutz).
-- Viertel je Stadt mit Quelle in die Kartendaten (`data/maps/*.json`), Recherche mit alten Stadtplänen und Fotos.
-- Stil-Presets (rheinisch, Hanse, Preußen, Sachsen, Süd, Südwest) und Top-15-Städte im Generator nutzen.
-- Luis wollte das Stil-Feedback eventuell noch ergänzen.
-- Spieler baut selbst: Straßen, Grundstücke, Touch-Bedienung auf dem iPad.
+**Stadt**
+- Spieler baut selbst in der Stadt: Straßen, Grundstücke, Touch-Bedienung.
+- Viertel und feste Bauten je Stadt mit Quelle in die Kartendaten. Elberfeld hatte 1836 keine Mauer mehr (Generator setzt überall eine).
+- Weitere Stil-Presets (Hanse, Preußen, Sachsen, Süd, Südwest).
+- Sounds (Säge beim Antippen) und Musik.
 
 **Später**
-- iPad-Signierung (gratis 7-Tage vs. 99 €/Jahr Apple-Programm): Luis' Antwort offen.
-- Englischer Spielname.
-- KI-Spielleiter (Claude-Modell, API-Konto nötig).
-- Konzept-Doc: Abschnitt „Offene Fragen“ ist teilweise veraltet (die meisten Fragen sind oben entschieden).
+- KI-Spielleiter (Claude-Modell, Anthropic-Console-Konto nötig).
+- iPad-Signierung, englischer Spielname, Konzept-Doc „Offene Fragen“ veraltet.
+
+## Fragen und Aufgaben für Luis (Stand Nacht 10./11.12.)
+Antworten hier eintragen, sobald sie da sind.
+**Aufgaben**
+1. Auf dem PC testen: Godot 4.6 installieren (godotengine.org), Repo als ZIP laden oder mit GitHub Desktop klonen, `project.godot` öffnen, F5 drücken. Rückmeldung zu Oberfläche, Stadtansicht und Spielgefühl.
+2. Später für KI-Ereignisse: Konto in der Anthropic Console anlegen (eigenes Konto, nicht Claude Pro).
+
+**Fragen**
+1. Schwierigkeit: Ein gut spielender Bot landet 1880 knapp vor Haniel auf Platz 1. Passt das, oder soll es leichter/schwerer sein?
+2. Spielende: Bilanz 1880 und danach frei weiterspielen. Oder Kapitel bis 1914 weiterführen?
+3. Startfamilie: fiktive Familie Hagedorn mit Ziegelei in Duisburg. Passt der Name, oder soll man Familie und Startort selbst wählen?
+4. 3 Bevölkerungsschichten: einfach (Arbeiter/Bürger/Oberschicht mit eigenem Bedarf) oder mit Löhnen, Unruhen und Wahlrecht?
+5. Politik: Für ein Gesetz werben kostet 10 Ansehen und 5.000 Taler und braucht 50 % Zustimmung. Passt das als erste Version?
+6. Nächster großer Schritt: (a) selbst in der Stadt bauen, (b) 25 Regionen, (c) KI-Ereignisse mit Claude?
+7. iPad: gratis Signierung (App läuft 7 Tage) oder Apple-Programm 99 €/Jahr? (weiter offen)
