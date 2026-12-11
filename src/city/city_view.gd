@@ -53,6 +53,9 @@ var _meshes := {}
 var pick: Array = []   # {pos: Vector3, r: float, key: String}
 var rng := RandomNumberGenerator.new()
 var layout
+## Landschaftsstil: "" = rheinisch (Fachwerk, Putz), "bergisch" (Schiefer, weiße Fenster, grüne Läden),
+## "westfaelisch" (roter Backstein mit Giebeln, Fachwerk mit dunklen Balken)
+var style := ""
 
 
 func _init() -> void:
@@ -214,14 +217,22 @@ func house(o: Dictionary) -> void:
 	var D: float = o.D
 	var f := -D / 2 - 0.04
 	var roof_c: Color = C[o.roof]
+	if style == "bergisch":
+		roof_c = C.slate
+	elif style == "westfaelisch" and o.roof == "brown":
+		roof_c = C.tile
 	match o.kind:
 		"timber", "brick":
-			var brick: bool = o.kind == "brick"
+			var brick: bool = o.kind == "brick" or (style == "westfaelisch" and rng.randf() < 0.45)
+			var slate_house: bool = style == "bergisch" and not brick and rng.randf() < 0.75
 			var H: float = o.H + (1.6 if brick else 0.0)
 			var floors := 3 if brick else 2
-			bx(tr, L, H, D, pk([C.brick, C.brick, Color("9a4a32"), Color("b5653f")]) if brick else pk([Color("e8dcc0"), Color("e8dcc0"), Color("e6d3a8"), Color("dcd6c6")]), 0, 0, 0)
+			var wall := pk([C.brick, C.brick, Color("9a4a32"), Color("b5653f")]) if brick else pk([Color("e8dcc0"), Color("e8dcc0"), Color("e6d3a8"), Color("dcd6c6")])
+			if slate_house:
+				wall = pk([Color("454d58"), Color("3d4550"), Color("50555e")])
+			bx(tr, L, H, D, wall, 0, 0, 0)
 			_roof_for(tr, o, H, 1.6 + L * 0.3, 1.4 + D * 0.16, roof_c)
-			if not brick:
+			if not brick and not slate_house:
 				for x in [-L / 2 + 0.1, 0.0, L / 2 - 0.1]:
 					bx(tr, 0.18, H, 0.06, C.beam, x, 0, f)
 				bx(tr, L, 0.16, 0.06, C.beam, 0, H * 0.5, f)
@@ -232,7 +243,7 @@ func house(o: Dictionary) -> void:
 				for x in ([-L / 4, L / 4] if brick else [-L * 0.3, 0.0]):
 					if fl == 0 and x > 0:
 						continue
-					bx(tr, 0.62, 0.62, 0.05, Color("e6d8c0") if brick else Color("f2ead6"), x, wy, f - 0.02)
+					bx(tr, 0.62, 0.62, 0.05, Color("e6d8c0") if brick else Color("f7f4ec") if slate_house else Color("f2ead6"), x, wy, f - 0.02)
 					bx(tr, 0.46, 0.46, 0.06, Color("3d4a5c"), x, wy + 0.08, f - 0.03)
 					if not brick:
 						bx(tr, 0.16, 0.62, 0.05, Color("4f6b45"), x - 0.42, wy, f - 0.02)

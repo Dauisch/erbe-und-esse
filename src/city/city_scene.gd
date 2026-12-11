@@ -7,6 +7,8 @@ const CityLayout := preload("res://src/city/city_layout.gd")
 const CityView := preload("res://src/city/city_view.gd")
 ## Besonderheiten je Stadt (später in die Kartendaten)
 const CITY_OPTS := {"koeln": {"cathedral": true, "bridge_town": true}}
+## Bauweise je Landschaft: Bergisches Land mit Schieferhäusern, Westfalen mit Backstein
+const STYLE := {"elberfeld": "bergisch", "siegen": "bergisch", "muenster": "westfaelisch", "soest": "westfaelisch", "dortmund": "westfaelisch", "bochum": "westfaelisch", "essen": "westfaelisch"}
 const INDUSTRY := ["weaver", "ironworks", "steelworks", "machine_works", "chemical_works", "dyehouse", "sawmill", "brickworks"]
 const PAPER := Color("efe4cc")
 const INK := Color("2b2118")
@@ -117,6 +119,7 @@ func _rebuild() -> void:
 		_view.queue_free()
 	var layout = CityLayout.build(year, view_pop, city_opts())
 	_view = CityView.new()
+	_view.style = STYLE.get(region, "")
 	_view.build(layout)
 	_world.add_child(_view)
 	_title.text = "%s %d · %d %s" % [tr("REGION_" + region.to_upper()), year, layout.count, tr("UI_HOUSES")]
@@ -128,6 +131,8 @@ func _rebuild() -> void:
 func city_opts() -> Dictionary:
 	var o: Dictionary = CITY_OPTS.get(region, {}).duplicate()
 	o["cathedral"] = o.get("cathedral", false)
+	# jede Stadt bekommt ihren eigenen Grundriss (Köln bleibt wie im Probebild)
+	o["seed"] = 0 if region == "koeln" else absi(hash(region)) % 100000
 	var g = get_node_or_null("/root/Game")
 	if g == null:
 		return o

@@ -255,7 +255,7 @@ var Rr := 0.0
 func generate(year: int, pop: int, p_rr: float, opts: Dictionary) -> void:
 	late = year >= 1880
 	Rr = p_rr
-	rng.seed = year * 31 + pop
+	rng.seed = year * 31 + pop + int(opts.get("seed", 0))
 	grid.resize(N * N)
 	grid.fill(0)
 	Rw = maxf(44.0, minf(88.0, 20.0 + sqrt(pop / 3.0 if late else float(pop)) * 0.75))
