@@ -54,7 +54,7 @@ Regeln in `docs/stadtgenerator.md`, Stile in `docs/baustile.md`. Kurz: nichts ü
 
 ## Offen und halb geplant (nichts davon vergessen)
 **Wirtschaft**
-1. Krupp bleibt klein (historisch 1880 der größte Betrieb): Staatsaufträge (Schienen, Kanonen) oder Bankkredite. Bayer wächst nach der Gründung kaum.
+1. Krupp wächst jetzt durch zwei historische Ereignisse (Radreifen 1852, Kanonen 1859) auf etwa 200 Ebenen, bleibt aber hinter Haniel. Bayer wächst nach der Gründung kaum.
 2. Firmen horten Geld (Haniel 2 Mio. Kasse): Anlage in Banken/Aktien (später Börse).
 3. Atlas-Daten: Fruchtbarkeit und Lagerstätten aus echten Quellen statt Schätzwerten. Aachen, Soest, Siegen 1880 mit Quellen belegen.
 4. Leichte Deflation (Preise 75–90 % vom Grundpreis).

@@ -573,6 +573,10 @@ func _apply_effects(list: Array) -> void:
 				state.prestige += float(e["value"])
 			"law":
 				state.laws[e["law"]] = e["option"]
+			"company_cash":
+				# Staatsaufträge und Patente (z. B. Krupp 1852 und 1859)
+				if state.companies.has(e["company"]):
+					state.companies[e["company"]]["cash"] += float(e["value"])
 			_:
 				var copy: Dictionary = e.duplicate()
 				copy["weeks"] = int(e.get("weeks", 1))

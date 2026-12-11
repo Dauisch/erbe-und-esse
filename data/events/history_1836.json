@@ -206,6 +206,32 @@
    ]
   },
   {
+   "id": "radreifen_1852",
+   "year": 1852,
+   "week": 40,
+   "title": {
+    "de": "Der nahtlose Radreifen",
+    "en": "The seamless railway tyre"
+   },
+   "text": {
+    "de": "Alfred Krupp lässt in Essen den nahtlosen Radreifen aus Gussstahl patentieren. Die Bahnen bestellen in großen Mengen. Die drei Ringe im Firmenzeichen erinnern bis heute daran.",
+    "en": "Alfred Krupp patents the seamless cast-steel railway tyre in Essen. The railways order in large numbers. The three rings in the company logo still recall it."
+   },
+   "effects": [
+    {
+     "kind": "company_cash",
+     "company": "krupp",
+     "value": 150000
+    },
+    {
+     "kind": "demand",
+     "good": "steel",
+     "value": 0.3,
+     "weeks": 520
+    }
+   ]
+  },
+  {
    "id": "crisis_1857",
    "year": 1857,
    "week": 45,
@@ -227,6 +253,26 @@
      "kind": "invest",
      "value": 0.6,
      "weeks": 40
+    }
+   ]
+  },
+  {
+   "id": "kanonen_1859",
+   "year": 1859,
+   "week": 20,
+   "title": {
+    "de": "Kanonen für Preußen",
+    "en": "Cannons for Prussia"
+   },
+   "text": {
+    "de": "Prinzregent Wilhelm bestellt bei Krupp 300 Kanonenrohre aus Gussstahl. Es ist der erste große Staatsauftrag. Bald kaufen auch andere Länder in Essen ein.",
+    "en": "Prince Regent Wilhelm orders 300 cast-steel gun barrels from Krupp. It is the first large state contract. Soon other countries buy in Essen too."
+   },
+   "effects": [
+    {
+     "kind": "company_cash",
+     "company": "krupp",
+     "value": 400000
     }
    ]
   },
