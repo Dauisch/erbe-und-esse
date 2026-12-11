@@ -81,4 +81,5 @@ Regeln in `docs/stadtgenerator.md`, Stile in `docs/baustile.md`. Kurz: nichts ü
 6. Nächster Schritt: Claude wählt den Schritt mit den meisten offenen Fragen, stellt sie und fängt an. Gewählt: **selbst in der Stadt bauen**.
 7. iPad-Signierung: Luis überlegt noch.
 
-Aufgaben für Luis: die .exe testen (`/mnt/project-files/code/spiel/`), später Anthropic-Console-Konto für KI-Ereignisse.
+Aufgaben für Luis: die .exe testen (`/mnt/project-files/code/spiel/`).
+KI-Ereignisse: Luis will sein **lokales Qwen-Modell** nutzen statt der Anthropic Console. Plan: das Spiel spricht einen lokalen OpenAI-kompatiblen Server an (Ollama `http://localhost:11434/v1` oder LM Studio `http://localhost:1234/v1`), Adresse und Modell in den Einstellungen. Ohne Server laufen nur die festen Ereignisse. Offen: womit er Qwen startet und welche Größe.
