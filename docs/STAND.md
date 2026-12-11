@@ -75,7 +75,7 @@ Regeln in `docs/stadtgenerator.md`, Stile in `docs/baustile.md`. Kurz: nichts ü
 ## Fragen und Aufgaben für Luis (Stand Nacht 10./11.12.)
 Antworten hier eintragen, sobald sie da sind.
 **Aufgaben**
-1. Auf dem PC testen: Godot 4.6 installieren (godotengine.org), Repo als ZIP laden oder mit GitHub Desktop klonen, `project.godot` öffnen, F5 drücken. Rückmeldung zu Oberfläche, Stadtansicht und Spielgefühl.
+1. Auf dem PC testen: `ErbeUndEsse.exe` aus den Projektdateien (`code/spiel/`) laden und starten. Windows warnt, weil die Datei nicht signiert ist: „Weitere Informationen“ → „Trotzdem ausführen“. Rückmeldung zu Oberfläche, Stadtansicht, Geräuschen und Spielgefühl. (Zum Mitentwickeln: Godot 4.6 installieren, Repo klonen, `project.godot` öffnen, F5.)
 2. Später für KI-Ereignisse: Konto in der Anthropic Console anlegen (eigenes Konto, nicht Claude Pro).
 
 **Fragen**
