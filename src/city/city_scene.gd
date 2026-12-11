@@ -9,6 +9,8 @@ const CityView := preload("res://src/city/city_view.gd")
 const CITY_OPTS := {"koeln": {"cathedral": true, "bridge_town": true}}
 ## Bauweise je Landschaft: Bergisches Land mit Schieferhäusern, Westfalen mit Backstein
 const STYLE := {"elberfeld": "bergisch", "siegen": "bergisch", "muenster": "westfaelisch", "soest": "westfaelisch", "dortmund": "westfaelisch", "bochum": "westfaelisch", "essen": "westfaelisch"}
+## Befestigung um 1836: Mauer stand noch, schon geschleift (Promenade) oder offene Stadt
+const WALL := {"muenster": "promenade", "duesseldorf": "promenade", "bonn": "promenade", "elberfeld": "none", "bochum": "none"}
 const INDUSTRY := ["weaver", "ironworks", "steelworks", "machine_works", "chemical_works", "dyehouse", "sawmill", "brickworks"]
 const PAPER := Color("efe4cc")
 const INK := Color("2b2118")
@@ -131,6 +133,7 @@ func _rebuild() -> void:
 func city_opts() -> Dictionary:
 	var o: Dictionary = CITY_OPTS.get(region, {}).duplicate()
 	o["cathedral"] = o.get("cathedral", false)
+	o["wall"] = WALL.get(region, "wall")
 	# jede Stadt bekommt ihren eigenen Grundriss (Köln bleibt wie im Probebild)
 	o["seed"] = 0 if region == "koeln" else absi(hash(region)) % 100000
 	var g = get_node_or_null("/root/Game")

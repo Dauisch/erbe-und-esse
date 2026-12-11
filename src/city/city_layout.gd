@@ -292,7 +292,12 @@ func generate(year: int, pop: int, p_rr: float, opts: Dictionary) -> void:
 		for k in 8:
 			var a := (9.5 + k * 21) * D2 + (rnd() - 0.5) * 0.1
 			line(M.x + cos(a) * 40, M.y + sin(a) * 40, a, 0, Rw - 40, "gasse")
-	arc(Rw, "ring" if late else "wall", 0.0)
+	# Befestigung 1836: "wall" (Mauer mit Toren), "promenade" (geschleift, Baumring), "none" (offene Stadt)
+	var fort: String = "ring" if late else String(opts.get("wall", "wall"))
+	if fort == "none":
+		arc(Rw, "outer", 0.0)
+	else:
+		arc(Rw, "ring" if fort != "wall" else "wall", 0.0)
 	r = Rw + 26
 	while r < Rr:
 		arc(r, "outer", 0.0 if late else 3.0)
@@ -311,11 +316,11 @@ func generate(year: int, pop: int, p_rr: float, opts: Dictionary) -> void:
 		var x := M.x + cos(t) * wall_r
 		var z := M.y + sin(t) * wall_r
 		var ph := -t - PI / 2
-		if not late and or_free([x, z, ph, -1.1, 1.1, -0.7, 0.7]):
+		if fort == "wall" and or_free([x, z, ph, -1.1, 1.1, -0.7, 0.7]):
 			or_take([x, z, ph, -1.1, 1.1, -0.7, 0.7])
 			walls.append({"x": x, "z": z, "ry": ph})
 		t += 2.0 / wall_r
-	for a in main.slice(1, 4):
+	for a in (main.slice(1, 4) if fort == "wall" or late else []):
 		if late and is_equal_approx(a, 90.0 * D2):
 			continue
 		for sd in [-1, 1]:
@@ -324,7 +329,7 @@ func generate(year: int, pop: int, p_rr: float, opts: Dictionary) -> void:
 			if or_free([x, z, -a, -1.8, 1.8, -1.8, 1.8]):
 				or_take([x, z, -a, -1.8, 1.8, -1.8, 1.8])
 				specials.append({"type": "gate", "x": x, "z": z, "ry": -a, "late": late})
-	if late:
+	if fort != "wall" and fort != "none":
 		for s in roads:
 			if s.k == "ring":
 				var a := atan2(s.z1 - s.z0, s.x1 - s.x0)
