@@ -5,6 +5,22 @@ Der Lauf spielt 1836 bis 1880 ohne Spieler und vergleicht mit den echten Einwohn
 
 ![Balance](balance_1836_1880.png)
 
+## Stand 11.12.2026, sechster Lauf (Spieler-Bot, Spiel schwerer)
+
+Köln 93 %, Bonn 115 %, Düsseldorf 90 %, Elberfeld 84 %, Duisburg 93 %, Essen 89 %, Bochum 98 %, Dortmund 110 %, Münster 91 %.
+
+**Spieler-Bot** (`tests/player_bot.gd`): baut jeden Monat den Betrieb mit der besten Rendite, nimmt Kredite, baut aus. Vorher hatte er 1880 rund 160 Mio. Taler, zehnmal so viel wie Haniel: viel zu leicht. Jetzt etwa 18 Mio., knapp vor Haniel (14 Mio.). Ein guter Spieler kann also Platz 1 schaffen, muss sich aber anstrengen.
+
+Geändert:
+- **Baukosten ×3** (90 statt 30 Wochen Umsatz). Renditen liegen jetzt bei 10–40 % im Jahr statt 50–190 %. KI-Schwelle dafür 8 % statt 25 %, kleine Besitzer legen 80 % der Gewinne neu an, Firmen schütten 0,3 % statt 1 % pro Woche aus.
+- **Haushalt der Familie:** 30 Taler pro Woche plus 0,2 % der Kasse (etwa 10 % im Jahr). Vorher hortete die Familie Geld ohne Kosten.
+- **Kreditrahmen:** 30 % statt 50 % vom Wert der Betriebe.
+- **Weltmarkt sättigt:** Je mehr ausgeführt wird, desto weniger zahlt er (weiche Grenze statt harter Deckel). Vorher konnte man unbegrenzt Tuch zum vollen Preis ausführen.
+- Startkasse der Familie 40.000 (damit der erste Bau ohne Kredit geht). Bayer startet mit 80.000 und 2 Ebenen.
+- Handel und Verwaltung: Elberfeld 2,1 %, Dortmund 0,7 %, Duisburg 0,2 % (Ruhrorter Hafen).
+
+Offen: Krupp bleibt klein (historisch 1880 der größte Betrieb), Bayer wächst nach der Gründung kaum.
+
 ## Stand 11.12.2026, fünfter Lauf (Politik, Zuwanderung neu)
 
 Köln 92 %, Bonn 107 %, Düsseldorf 96 %, Elberfeld 86 %, Duisburg 95 %, Essen 101 %, Bochum 104 %, Dortmund 91 %, Münster 92 %. Alle Städte liegen zwischen 86 und 107 %.

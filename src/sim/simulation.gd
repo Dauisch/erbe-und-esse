@@ -17,22 +17,22 @@ const BUILD_COST := 1000.0
 const UPGRADE_COST := 2500.0
 const GROWTH_GOOD := 0.00019      # ca. 1 % pro Jahr bei voller Versorgung
 const GROWTH_WORST := -0.002      # Hunger: ca. -10 % pro Jahr
-const COST_WEEKS := 30.0          # Baukosten = so viele Wochen Umsatz bei Grundpreisen
-const PAYOUT := 0.01              # Anteil der Firmenkasse, der pro Woche an die Eigentümer geht
+const COST_WEEKS := 90.0          # Baukosten = so viele Wochen Umsatz bei Grundpreisen
+const PAYOUT := 0.003              # Anteil der Firmenkasse, der pro Woche an die Eigentümer geht
 const MAX_BUILDS := 3             # Neubauten je Investor und Monat
 const MIN_PRICE_TO_BUILD := 0.95  # neu gebaut wird nur, wenn das Gut nicht schon im Überfluss da ist
 const SERVICE_SHARE := 0.08       # Dienstleistungs-Stellen je Einwohner (Handwerk, Handel, Dienstboten)
 const HOME_BONUS := 1.2           # Firmen bauen lieber in ihrer Heimatregion
 const CLUSTER_PER_LEVEL := 0.02  # je Ebene gleicher Art in der Region
 const CLUSTER_MAX := 0.6
-const CAPITAL_CAP := 300000.0     # mehr legen kleine Besitzer nicht an
+const CAPITAL_CAP := 900000.0     # mehr legen kleine Besitzer nicht an
 const IMPORT_SHARE := 0.6         # Anteil einer Lücke, den Händler von außen decken
 const EXPORT_SHARE := 0.6         # Anteil eines Überschusses, der nach außen verkauft wird
 const RURAL_INFLOW := 0.015 / 52.0 # Landflucht: Zuzug vom Land pro Woche (Anteil der Stadtbevölkerung)
 const FARM_PULL_CUT := 0.6         # Hofarbeit zieht kaum Zuwanderer an
 const MOVE_RATE := 0.006 / 52.0   # Umzug aus Städten mit wenig Arbeit in Städte mit viel Arbeit
-const OTHERS_REINVEST := 0.3      # Anteil der Gewinne kleiner Besitzer, der neu investiert wird
-const MIN_ROI := 0.25             # KI baut nur, wenn sich der Bau in 4 Jahren bezahlt macht
+const OTHERS_REINVEST := 0.8      # Anteil der Gewinne kleiner Besitzer, der neu investiert wird
+const MIN_ROI := 0.08             # KI baut nur, wenn sich der Bau in 4 Jahren bezahlt macht
 const LAND_PER_POINT := 1.5         # Ebenen je Punkt Fruchtbarkeit
 const SEAM_PER_POINT := 6         # Ebenen je Punkt Lagerstätte (Zechen und Gruben)
 const RIVER_SLOTS := 8.0          # Ebenen je Betrieb, der einen Fluss braucht (Fischerei)
@@ -42,9 +42,9 @@ const HOUSING_MATERIALS := {"bricks": 1.2, "planks": 0.8, "stone": 0.3}
 const BUILD_WEEKS := 26.0
 const INTEREST := 0.05            # Zins pro Jahr auf Kredite der Familie
 const LOAN_BASE := 30000.0        # Kreditrahmen ohne Sicherheiten
-const LOAN_COLLATERAL := 0.5      # zusätzlich je Taler Wert der eigenen Betriebe
+const LOAN_COLLATERAL := 0.3      # zusätzlich je Taler Wert der eigenen Betriebe
 const SCRAP_VALUE := 0.25
-const COMPANY_LOAN_BASE := 20000.0  # Kreditrahmen einer Firma ohne Sicherheiten
+const COMPANY_LOAN_BASE := 60000.0  # Kreditrahmen einer Firma ohne Sicherheiten
 const COMPANY_REPAY := 0.1          # Anteil der Kasse, mit dem Firmen pro Woche tilgen
 const CASH_SOFT_CAP := 1000000.0    # darüber schütten Firmen mehr aus (sonst horten sie)
 const EXTRA_PAYOUT := 0.05         # Anteil der Baukosten, den man beim Abriss zurückbekommt
@@ -506,6 +506,9 @@ func law_support(law_id: String, option_id: String) -> float:
 
 
 const LOBBY_PRESTIGE := 10.0
+const FAMILY_UPKEEP := 30.0        # Taler pro Woche für den Haushalt der Familie
+const FAMILY_SPEND := 0.002        # dazu 0,2 % der Kasse pro Woche (etwa 10 % im Jahr)
+var last_family_spending := 0.0
 const LOBBY_COST := 5000.0
 
 
@@ -700,6 +703,9 @@ func tick() -> void:
 	if family_income > 0.0 and has_trait("geschaeftssinn"):
 		family_income *= 1.1
 	family_income -= state.debt * family_interest() / 52.0
+	# Haushalt, Dienerschaft und Repräsentation: fester Betrag plus ein Teil des Vermögens
+	last_family_spending = FAMILY_UPKEEP + maxf(0.0, state.treasury) * FAMILY_SPEND
+	family_income -= last_family_spending
 	state.treasury += family_income
 	last_family_income = family_income
 	for cid in state.company_ids:
@@ -724,9 +730,12 @@ func tick() -> void:
 		if data.is_local(g):
 			continue
 		var imp := maxf(0.0, demand[g] - supply[g]) * IMPORT_SHARE * law_import(g)
-		var exp := minf(maxf(0.0, supply[g] - demand[g]) * float(data.goods[g].get("export_share", EXPORT_SHARE)), demand[g] * float(data.goods[g].get("export_cap", 0.15)))
-		exp *= effect_factor("export", g)
-		var ratio := PRICE_MAX if supply[g] + imp <= 0.0 else clampf((demand[g] + exp) / (supply[g] + imp), PRICE_MIN, PRICE_MAX)
+		# Ausfuhr: der Weltmarkt nimmt viel ab, aber je mehr man liefert, desto weniger zahlt er
+		# (weiche Grenze W = Inlandsbedarf × export_cap; bei Ausfuhr W zählt sie nur noch 69 %)
+		var world: float = maxf(1.0, demand[g] * float(data.goods[g].get("export_cap", 0.15)) * effect_factor("export", g))
+		var exp: float = maxf(0.0, supply[g] - demand[g]) * float(data.goods[g].get("export_share", EXPORT_SHARE))
+		var exp_eff: float = world * log(1.0 + exp / world)
+		var ratio := PRICE_MAX if supply[g] + imp <= 0.0 else clampf((demand[g] + exp_eff) / (supply[g] + imp), PRICE_MIN, PRICE_MAX)
 		state.imports[g] = imp
 		state.exports[g] = exp
 		var target := data.base_price(g) * ratio

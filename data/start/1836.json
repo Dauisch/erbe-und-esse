@@ -2,7 +2,7 @@
  "_doc": "Startzustand 1836. buildings: [Typ, Stufe (Index), Ebenen]. Spielbar als Industriellen-Familie (erste Rolle). companies: echte Firmen als KI-Investoren; owns setzt den Besitz eines Startbetriebs (oder legt ihn mit Ebene 1 an). founded: Gründungsjahr, vorher handelt die Firma nicht. founding: [Region, Betrieb, Ebenen], die bei der Gründung gebaut werden.",
  "year": 1836,
  "map": "res://data/maps/rhein_ruhr.json",
- "treasury": 20000,
+ "treasury": 40000,
  "techs": [],
  "buildings": {
   "koeln": [
@@ -545,7 +545,7 @@
    "id": "bayer",
    "name": "Friedr. Bayer et comp.",
    "region": "elberfeld",
-   "cash": 25000,
+   "cash": 80000,
    "focus": [
     "industry"
    ],
@@ -555,7 +555,7 @@
     [
      "elberfeld",
      "chemical_works",
-     4
+     2
     ]
    ]
   },

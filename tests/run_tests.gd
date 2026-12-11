@@ -64,6 +64,7 @@ func test_35_years_stable() -> void:
 
 func test_commands() -> void:
 	var sim = Simulation.new_game(START)
+	sim.state.treasury = 200000.0
 	var money: float = sim.state.treasury
 	check(sim.apply_command({"type": "build", "region": "essen", "building": "coal_mine"}), "Zeche in Essen baubar")
 	check(sim.state.treasury == money - sim.build_cost("coal_mine"), "Bau kostet Geld")
