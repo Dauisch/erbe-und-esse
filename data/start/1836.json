@@ -507,7 +507,12 @@
      "smithy"
     ]
    ],
-   "note": "Gussstahlfabrik in Essen, 1836 noch ein kleiner Betrieb unter Alfred Krupp."
+   "note": "Gussstahlfabrik in Essen, 1836 noch ein kleiner Betrieb unter Alfred Krupp.",
+   "favours": [
+    "steelworks",
+    "ironworks",
+    "machine_works"
+   ]
   },
   {
    "id": "stinnes",
@@ -539,7 +544,11 @@
      "ironworks"
     ]
    ],
-   "note": "Friedrich Harkort, Maschinenbau und Eisenhütte, früher Eisenbahn-Vorkämpfer."
+   "note": "Friedrich Harkort, Maschinenbau und Eisenhütte, früher Eisenbahn-Vorkämpfer.",
+   "favours": [
+    "machine_works",
+    "ironworks"
+   ]
   },
   {
    "id": "bayer",
@@ -557,6 +566,10 @@
      "chemical_works",
      2
     ]
+   ],
+   "favours": [
+    "chemical_works",
+    "dyehouse"
    ]
   },
   {
@@ -575,6 +588,9 @@
      "steelworks",
      8
     ]
+   ],
+   "favours": [
+    "steelworks"
    ]
   },
   {
@@ -593,6 +609,9 @@
      "steelworks",
      3
     ]
+   ],
+   "favours": [
+    "steelworks"
    ]
   }
  ],

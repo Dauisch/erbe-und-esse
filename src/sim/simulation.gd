@@ -22,6 +22,7 @@ const PAYOUT := 0.003              # Anteil der Firmenkasse, der pro Woche an di
 const MAX_BUILDS := 3             # Neubauten je Investor und Monat
 const MIN_PRICE_TO_BUILD := 0.95  # neu gebaut wird nur, wenn das Gut nicht schon im Überfluss da ist
 const SERVICE_SHARE := 0.08       # Dienstleistungs-Stellen je Einwohner (Handwerk, Handel, Dienstboten)
+const FAVOUR_BONUS := 1.6         # Firmen bauen bevorzugt ihre Spezialität
 const HOME_BONUS := 1.2           # Firmen bauen lieber in ihrer Heimatregion
 const CLUSTER_PER_LEVEL := 0.02  # je Ebene gleicher Art in der Region
 const CLUSTER_MAX := 0.6
@@ -882,6 +883,9 @@ func _invest() -> void:
 					roi *= _site_factor(rid, bid)
 					if inv != "others" and state.companies[inv]["region"] == rid:
 						roi *= HOME_BONUS
+					# Spezialität der Firma (Krupp: Gussstahl, Bayer: Farben)
+					if inv != "others" and state.companies[inv].get("favours", []).has(bid):
+						roi *= FAVOUR_BONUS
 					if roi > best_roi and cash >= build_cost(bid):
 						best_roi = roi
 						best_r = rid
