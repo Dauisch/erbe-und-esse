@@ -72,17 +72,13 @@ Regeln in `docs/stadtgenerator.md`, Stile in `docs/baustile.md`. Kurz: nichts ü
 - KI-Spielleiter (Claude-Modell, Anthropic-Console-Konto nötig).
 - iPad-Signierung, englischer Spielname, Konzept-Doc „Offene Fragen“ veraltet.
 
-## Fragen und Aufgaben für Luis (Stand Nacht 10./11.12.)
-Antworten hier eintragen, sobald sie da sind.
-**Aufgaben**
-1. Auf dem PC testen: `ErbeUndEsse.exe` aus den Projektdateien (`code/spiel/`) laden und starten. Windows warnt, weil die Datei nicht signiert ist: „Weitere Informationen“ → „Trotzdem ausführen“. Rückmeldung zu Oberfläche, Stadtansicht, Geräuschen und Spielgefühl. (Zum Mitentwickeln: Godot 4.6 installieren, Repo klonen, `project.godot` öffnen, F5.)
-2. Später für KI-Ereignisse: Konto in der Anthropic Console anlegen (eigenes Konto, nicht Claude Pro).
+## Entscheidungen von Luis (11.12.2026)
+1. Schwierigkeit bleibt so (Platz 1 nur mit gutem Spiel).
+2. Spielzeit: theoretisch bis heute (nicht bei 1880 oder 1914 enden). Bilanz 1880 bleibt als Zwischenstand.
+3. Familie und Startort soll der Spieler selbst wählen (Hagedorn/Duisburg nur Vorschlag).
+4. Bevölkerungsschichten: sehr umfangreich (Löhne, Unruhen, Wahlrecht).
+5. Lobby-Regel (10 Ansehen + 5.000 Taler, 50 % Zustimmung) bleibt erstmal so.
+6. Nächster Schritt: Claude wählt den Schritt mit den meisten offenen Fragen, stellt sie und fängt an. Gewählt: **selbst in der Stadt bauen**.
+7. iPad-Signierung: Luis überlegt noch.
 
-**Fragen**
-1. Schwierigkeit: Ein gut spielender Bot landet 1880 knapp vor Haniel auf Platz 1. Passt das, oder soll es leichter/schwerer sein?
-2. Spielende: Bilanz 1880 und danach frei weiterspielen. Oder Kapitel bis 1914 weiterführen?
-3. Startfamilie: fiktive Familie Hagedorn mit Ziegelei in Duisburg. Passt der Name, oder soll man Familie und Startort selbst wählen?
-4. 3 Bevölkerungsschichten: einfach (Arbeiter/Bürger/Oberschicht mit eigenem Bedarf) oder mit Löhnen, Unruhen und Wahlrecht?
-5. Politik: Für ein Gesetz werben kostet 10 Ansehen und 5.000 Taler und braucht 50 % Zustimmung. Passt das als erste Version?
-6. Nächster großer Schritt: (a) selbst in der Stadt bauen, (b) 25 Regionen, (c) KI-Ereignisse mit Claude?
-7. iPad: gratis Signierung (App läuft 7 Tage) oder Apple-Programm 99 €/Jahr? (weiter offen)
+Aufgaben für Luis: die .exe testen (`/mnt/project-files/code/spiel/`), später Anthropic-Console-Konto für KI-Ereignisse.
