@@ -67,5 +67,9 @@ func _process(delta: float) -> void:
 	var step: float = SECONDS_PER_WEEK[speed]
 	while _acc >= step:
 		_acc -= step
+		var y: int = sim.state.year
 		sim.tick()
+		# jedes neue Jahr automatisch speichern (iPad-Apps werden oft einfach geschlossen)
+		if sim.state.year != y:
+			save_game()
 		week_passed.emit()
