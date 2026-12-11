@@ -18,6 +18,9 @@ func _ready() -> void:
 			var info: Array = scene._view.info_at(Vector3(-4, 0, -3))
 			if info.is_empty():
 				fails.append("%s %d: Marktbrunnen nicht antippbar" % [rid, y])
+			scene._play_sound(scene._view.last_key)
+			if scene._player == null or scene._player.stream == null:
+				fails.append("%s %d: kein Geräusch" % [rid, y])
 		scene._svc.stretch_shrink = 3
 		await get_tree().process_frame
 		scene.queue_free()

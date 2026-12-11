@@ -66,7 +66,7 @@ Regeln in `docs/stadtgenerator.md`, Stile in `docs/baustile.md`. Kurz: nichts ü
 - Spieler baut selbst in der Stadt: Straßen, Grundstücke, Touch-Bedienung.
 - Viertel und feste Bauten je Stadt mit Quelle in die Kartendaten. Befestigung 1836 je Stadt: Mauer (Köln, Aachen, Soest, Dortmund …), Promenade (Münster, Düsseldorf, Bonn), offen (Elberfeld, Bochum).
 - Weitere Stil-Presets (Hanse, Preußen, Sachsen, Süd, Südwest).
-- Sounds (Säge beim Antippen) und Musik.
+- Geräusche beim Antippen sind da (selbst erzeugt: Säge, Hammer, Glocke, Wasser, Pfeife, Tür; `tools/make_sounds.py`). Musik und Umgebungsgeräusche fehlen.
 
 **Später**
 - KI-Spielleiter (Claude-Modell, Anthropic-Console-Konto nötig).

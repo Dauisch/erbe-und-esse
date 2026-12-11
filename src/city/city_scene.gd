@@ -228,6 +228,25 @@ func _pan(rel: Vector2) -> void:
 	_update_cam()
 
 
+## Geräusch je Gebäudetyp (selbst erzeugt mit tools/make_sounds.py)
+const SOUNDS := {"sawmill": "saege", "factory": "hammer", "engine_works": "hammer", "mine": "hammer", "dom": "glocke", "church": "glocke", "townhall": "glocke",
+	"fountain": "wasser", "watertower": "wasser", "harbour": "wasser", "well": "wasser", "station": "pfeife", "rail": "pfeife", "gasworks": "pfeife"}
+var _player: AudioStreamPlayer
+
+
+func _play_sound(key: String) -> void:
+	var name: String = SOUNDS.get(key, "tuer")
+	var path := "res://assets/sounds/%s.wav" % name
+	if not ResourceLoader.exists(path):
+		return
+	if _player == null:
+		_player = AudioStreamPlayer.new()
+		_player.volume_db = -6.0
+		add_child(_player)
+	_player.stream = load(path)
+	_player.play()
+
+
 func _tap(pos: Vector2) -> void:
 	var p := pos / float(_svc.stretch_shrink)
 	var from := _cam.project_ray_origin(p)
@@ -237,6 +256,8 @@ func _tap(pos: Vector2) -> void:
 	var hit := from + dir * (-from.y / dir.y)
 	var info: Array = _view.info_at(hit)
 	_info.text = tr("UI_CITY_HELP") if info.is_empty() else "%s\n%s\n\n%s" % info
+	if not info.is_empty():
+		_play_sound(_view.last_key)
 
 
 ## Für Bildschirmfotos: Jahr, Einwohner, Kamera setzen

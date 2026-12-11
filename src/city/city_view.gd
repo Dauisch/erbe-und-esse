@@ -56,6 +56,7 @@ var layout
 ## Landschaftsstil: "" = rheinisch (Fachwerk, Putz), "bergisch" (Schiefer, weiße Fenster, grüne Läden),
 ## "westfaelisch" (roter Backstein mit Giebeln, Fachwerk mit dunklen Balken)
 var style := ""
+var last_key := ""   # zuletzt angetippter Gebäudetyp (für das Geräusch)
 
 
 func _init() -> void:
@@ -530,4 +531,5 @@ func info_at(p: Vector3) -> Array:
 			best = e
 	if best == null:
 		return []
+	last_key = best.key
 	return INFO.get(best.key, [best.key, "", ""])
