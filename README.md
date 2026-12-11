@@ -40,6 +40,8 @@ Oberfläche (klickt sich durch, baut, nimmt Kredit, speichert, lädt):
 
 ```
 godot --headless --path . res://tests/ui_smoke.tscn
+godot --headless --path . res://tests/long_smoke.tscn      # spielt mit der Oberfläche bis 1881
+godot --headless --path . --script res://tests/player_bot.gd  # Spieler-Bot: ist das Ziel erreichbar?
 ```
 
 Bildschirmfoto ohne Monitor (Linux): `xvfb-run godot --path . --rendering-driver opengl3 res://tools/screenshot.tscn -- res://src/ui/main.tscn /tmp/ui.png`
