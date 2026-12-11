@@ -79,6 +79,26 @@ func _ready() -> void:
 		if scene._menu == null:
 			fails.append("%s: Baumenü fehlt" % rid)
 		scene._close_menu()
+		# eigene Straße mit Kurve ziehen
+		Game.sim.state.treasury = 200000.0
+		scene._road_btn.button_pressed = true
+		var nr: int = Game.sim.state.regions[rid].get("roads", []).size()
+		scene._tap_road_test([Vector3(70, 0, 30), Vector3(120, 0, 70), Vector3(105, 0, 30)])
+		if scene._menu == null:
+			fails.append("%s: Straßen-Menü fehlt" % rid)
+		var t0: float = Game.sim.state.treasury
+		scene._road_build()
+		await get_tree().process_frame
+		if Game.sim.state.regions[rid].get("roads", []).size() != nr + 1 or Game.sim.state.treasury >= t0:
+			fails.append("%s: Straße nicht gebaut" % rid)
+		var neu := 0
+		for sg in scene._layout.roads:
+			if sg.k == "neu":
+				neu += 1
+		if neu < 5:
+			fails.append("%s: neue Straße fehlt in der Stadt (%d Stücke)" % [rid, neu])
+		print("%s: Straße mit %d Stücken" % [rid, neu])
+		scene._road_btn.button_pressed = false
 		scene._svc.stretch_shrink = 3
 		await get_tree().process_frame
 		scene.queue_free()

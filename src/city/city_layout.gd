@@ -8,7 +8,7 @@ const W := 180                # halbe Kantenlänge des Gebiets
 const N := 360                # Rasterzellen je Seite (1 m)
 const RIVER_Z := -31.0
 const RIVER_HALF := 6.5
-const RW := {"haupt": 5.0, "radial": 3.6, "gasse": 2.4, "ring": 8.0, "wall": 3.0, "outer": 3.4, "ufer": 3.0, "plaza": 12.0, "zufahrt": 2.2}
+const RW := {"haupt": 5.0, "radial": 3.6, "gasse": 2.4, "ring": 8.0, "wall": 3.0, "outer": 3.4, "ufer": 3.0, "plaza": 12.0, "zufahrt": 2.2, "neu": 3.4}
 const CAP := {"timber": 25, "burgher": 35, "brick": 45, "grunder": 90, "shop": 60, "villa": 14, "tenement": 110, "colony": 12}
 
 var grid := PackedByteArray()  # 0 frei, 1 belegt, 2 Straße
@@ -164,6 +164,24 @@ func _access_road(c: Vector2) -> void:
 		var seg := {"x0": prev.x, "z0": prev.y, "x1": q.x, "z1": q.y, "k": "zufahrt"}
 		_lay_road(seg)
 		prev = q
+
+func _player_road(p: Array) -> void:
+	var a := Vector2(float(p[0]), float(p[1]))
+	var c := Vector2(float(p[2]), float(p[3]))
+	var b := Vector2(float(p[4]), float(p[5]))
+	var length := a.distance_to(c) + c.distance_to(b)
+	var steps := maxi(2, ceili(length / 3.5))
+	var prev := a
+	for k in range(1, steps + 1):
+		var u := float(k) / steps
+		var q := a.lerp(c, u).lerp(c.lerp(b, u), u)
+		var seg := {"x0": prev.x, "z0": prev.y, "x1": q.x, "z1": q.y, "k": "neu"}
+		prev = q
+		if absf(q.x) > W - 3 or absf(q.y) > W - 3:
+			break
+		if _ok_road(seg):
+			_lay_road(seg)
+
 
 func seg_rect(s: Dictionary) -> Array:
 	var a := atan2(s.z1 - s.z0, s.x1 - s.x0)
@@ -349,6 +367,9 @@ func generate(year: int, pop: int, p_rr: float, opts: Dictionary) -> void:
 			line(M.x, M.y, (k * 25 + 8) * D2, Rw + 4, Rr, "outer")
 	for s in _connected(segs):
 		_lay_road(s)
+	# Straßen, die der Spieler gezogen hat: [ax, az, kx, kz, bx, bz] (quadratische Kurve)
+	for pr in opts.get("roads", []):
+		_player_road(pr)
 	specials.append({"type": "bridge", "x": M.x, "z": RIVER_Z if river == "big" else -26.0, "ry": 0.0, "late": late, "small": river != "big"})
 	# Grundstücke des Spielers: dort wo er getippt hat, sonst der nächste freie Platz
 	for pl in opts.get("plots", []):

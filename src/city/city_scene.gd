@@ -36,6 +36,10 @@ var _touches := {}
 var _press_pos := Vector2.ZERO
 var _build_mode := false
 var _build_btn: Button
+var _road_btn: Button
+var _road_mode := false
+var _road_pts: Array = []    # Vector2: Start, Ende, Kurvenpunkt
+var _road_marks: Node3D
 var _menu: PanelContainer
 var _layout
 var _moved := 0.0
@@ -113,9 +117,20 @@ func _build_ui() -> void:
 		_build_btn.toggle_mode = true
 		_build_btn.toggled.connect(func(on: bool):
 			_build_mode = on
+			if on and _road_btn.button_pressed:
+				_road_btn.button_pressed = false
 			_close_menu()
 			_info.text = tr("UI_CITY_BUILD_HELP") if on else tr("UI_CITY_HELP"))
 		bar.add_child(_build_btn)
+		_road_btn = _button(tr("UI_CITY_ROAD"))
+		_road_btn.toggle_mode = true
+		_road_btn.toggled.connect(func(on: bool):
+			_road_mode = on
+			if on and _build_btn.button_pressed:
+				_build_btn.button_pressed = false
+			_road_reset()
+			_info.text = tr("UI_ROAD_HELP") if on else tr("UI_CITY_HELP"))
+		bar.add_child(_road_btn)
 	var ip := PanelContainer.new()
 	ip.add_theme_stylebox_override("panel", _paper())
 	ip.position = Vector2(16, 80)
@@ -174,6 +189,10 @@ func city_opts() -> Dictionary:
 		plots.append({"type": pl["type"], "x": pl["x"], "z": pl["z"], "cat": g.sim.data.buildings[pl["type"]]["category"]})
 	o["plots"] = plots
 	o["cleared"] = g.sim.state.regions[region].get("cleared", [])
+	var roads := []
+	for rd in g.sim.state.regions[region].get("roads", []):
+		roads.append(rd["pts"])
+	o["roads"] = roads
 	return o
 
 
@@ -273,6 +292,9 @@ func _tap(pos: Vector2) -> void:
 		return
 	var hit := from + dir * (-from.y / dir.y)
 	_close_menu()
+	if _road_mode:
+		_road_tap(hit, pos)
+		return
 	var info: Array = _view.info_at(hit)
 	if _build_mode and (info.is_empty() or _view.last_key == "bauplatz"):
 		_open_menu(hit, pos)
@@ -429,6 +451,147 @@ func _build_here(bid: String, hit: Vector3, land: float) -> void:
 		_info.text = tr("UI_BUILT") % tr("BLD_" + bid.to_upper())
 
 
+# ---------------------------------------------------------------- Straßen ziehen
+
+## 1. Tipp Anfang, 2. Tipp Ende, 3. Tipp: wohin die Kurve geht (oder gleich gerade bauen)
+func _road_tap(hit: Vector3, screen: Vector2) -> void:
+	var p := Vector2(hit.x, hit.z)
+	if _road_pts.size() >= 3:
+		_road_pts[2] = p
+	else:
+		_road_pts.append(p)
+	_road_draw()
+	match _road_pts.size():
+		1:
+			_info.text = tr("UI_ROAD_END")
+		2:
+			_info.text = tr("UI_ROAD_BEND")
+			_road_menu(screen)
+		3:
+			_info.text = tr("UI_ROAD_ADJUST")
+			_road_menu(screen)
+
+
+## Kontrollpunkt so, dass die Kurve durch den getippten Punkt läuft
+func road_pts() -> Array:
+	var a: Vector2 = _road_pts[0]
+	var b: Vector2 = _road_pts[1]
+	var c: Vector2 = (a + b) / 2.0
+	if _road_pts.size() >= 3:
+		c = _road_pts[2] * 2.0 - (a + b) / 2.0
+	return [a.x, a.y, c.x, c.y, b.x, b.y]
+
+
+func _road_menu(screen: Vector2) -> void:
+	var g = get_node_or_null("/root/Game")
+	if g == null:
+		return
+	var pts := road_pts()
+	var m: float = g.sim.road_length(pts)
+	var cost: float = g.sim.road_cost(pts)
+	_menu = PanelContainer.new()
+	_menu.add_theme_stylebox_override("panel", _paper())
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 6)
+	_menu.add_child(box)
+	var head := Label.new()
+	head.text = tr("UI_ROAD_COST") % [roundi(m), _num(cost)]
+	head.add_theme_color_override("font_color", RED)
+	head.add_theme_font_size_override("font_size", 17)
+	box.add_child(head)
+	var why := Label.new()
+	why.text = tr("UI_ROAD_WHY")
+	why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	why.custom_minimum_size.x = 320
+	why.add_theme_color_override("font_color", INK)
+	why.add_theme_font_size_override("font_size", 14)
+	box.add_child(why)
+	var ok := _button(tr("UI_ROAD_BUILD_CURVE") if _road_pts.size() >= 3 else tr("UI_ROAD_BUILD_STRAIGHT"))
+	ok.disabled = g.sim.state.treasury < cost or m < 8.0 or m > g.sim.ROAD_MAX
+	if m > g.sim.ROAD_MAX:
+		why.text = tr("UI_ROAD_TOO_LONG")
+	ok.pressed.connect(_road_build)
+	box.add_child(ok)
+	var again := _button(tr("UI_ROAD_AGAIN"))
+	again.pressed.connect(func():
+		_close_menu()
+		_road_reset()
+		_info.text = tr("UI_ROAD_HELP"))
+	box.add_child(again)
+	add_child(_menu)
+	var vs := get_viewport_rect().size
+	_menu.position = Vector2(clampf(screen.x + 16, 0, vs.x - 360), clampf(screen.y - 40, 70, maxf(70.0, vs.y - 260.0)))
+
+
+func _road_build() -> void:
+	var g = get_node("/root/Game")
+	var ok: bool = g.command({"type": "road", "region": region, "pts": road_pts()})
+	_close_menu()
+	if ok:
+		_play_sound("factory")
+		_road_reset()
+		_rebuild()
+		_info.text = tr("UI_ROAD_DONE")
+
+
+func _road_reset() -> void:
+	_road_pts = []
+	_road_draw()
+
+
+## Vorschau: rote Pflöcke und die geplante Linie
+func _road_draw() -> void:
+	if _road_marks != null:
+		_road_marks.queue_free()
+		_road_marks = null
+	if _road_pts.is_empty():
+		return
+	_road_marks = Node3D.new()
+	_world.add_child(_road_marks)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = RED
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	for p in _road_pts:
+		var post := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.6
+		cm.bottom_radius = 0.6
+		cm.height = 4.0
+		cm.material = mat
+		post.mesh = cm
+		post.position = Vector3(p.x, 2.0, p.y)
+		_road_marks.add_child(post)
+	if _road_pts.size() < 2:
+		return
+	var pts := road_pts()
+	var prev: Vector2 = _road_marks_point(pts, 0.0)
+	for k in range(1, 25):
+		var q: Vector2 = _road_marks_point(pts, k / 24.0)
+		var seg := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(prev.distance_to(q) + 0.3, 0.3, 3.4)
+		bm.material = mat
+		seg.mesh = bm
+		seg.position = Vector3((prev.x + q.x) / 2.0, 0.2, (prev.y + q.y) / 2.0)
+		seg.rotation.y = -atan2(q.y - prev.y, q.x - prev.x)
+		_road_marks.add_child(seg)
+		prev = q
+
+
+## Für den Rauchtest: Tipps auf Bodenpunkte
+func _tap_road_test(hits: Array) -> void:
+	for h in hits:
+		_close_menu()
+		_road_tap(h, Vector2(400, 300))
+
+
+func _road_marks_point(pts: Array, u: float) -> Vector2:
+	var a := Vector2(pts[0], pts[1])
+	var c := Vector2(pts[2], pts[3])
+	var b := Vector2(pts[4], pts[5])
+	return a.lerp(c, u).lerp(c.lerp(b, u), u)
+
+
 func _num(v: float) -> String:
 	var s := str(roundi(v))
 	var out := ""
@@ -458,6 +621,15 @@ func screenshot_setup(args: Array) -> void:
 		_build_here("brickworks", Vector3(30, 0, 25), land_value(Vector3(30, 0, 25)))
 		_build_here("sawmill", Vector3(-62, 0, 58), land_value(Vector3(-62, 0, 58)))
 		_open_menu(Vector3(30, 0, -16), Vector2(900, 380))
+	if args.size() > 5 and String(args[5]) == "strasse":
+		var g = get_node("/root/Game")
+		g.sim.state.treasury = 500000.0
+		_road_btn.button_pressed = true
+		_tap_road_test([Vector3(60, 0, 20), Vector3(110, 0, 75), Vector3(100, 0, 25)])
+		_road_build()
+		_tap_road_test([Vector3(-50, 0, 45), Vector3(-100, 0, 90)])
+		_close_menu()
+		_road_tap(Vector3(-90, 0, 50), Vector2(1000, 420))
 
 
 func _paper() -> StyleBoxFlat:

@@ -87,6 +87,8 @@ func apply_command(cmd: Dictionary) -> bool:
 			return _cmd_loan(float(cmd["amount"]))
 		"repay":
 			return _cmd_repay(float(cmd["amount"]))
+		"road":
+			return _cmd_road(String(cmd["region"]), cmd["pts"])
 		"clear":
 			return _cmd_clear(String(cmd["region"]), cmd["pos"], String(cmd.get("deal", "pay")))
 		"landmark":
@@ -267,6 +269,50 @@ func _cmd_clear(region_id: String, pos: Array, deal: String) -> bool:
 			r["promises"] = []
 		r["promises"].append({"due": state.year * 52 + state.week + 52})
 	return true
+
+
+## Eigene Straße (Start, Kurvenpunkt, Ende in Metern der Stadtansicht). Der Bürgermeister baut sie,
+## die Familie zahlt. Neue Straßen locken Zuzug: je 100 m +0,08 % Wachstum im Jahr, höchstens +0,4 %.
+func _cmd_road(region_id: String, pts: Array) -> bool:
+	if not state.regions.has(region_id) or pts.size() != 6:
+		return false
+	var m := road_length(pts)
+	if m < 8.0 or m > ROAD_MAX:
+		return false
+	var cost := road_cost(pts)
+	if state.treasury < cost:
+		return false
+	state.treasury -= cost
+	var r: Dictionary = state.regions[region_id]
+	if not r.has("roads"):
+		r["roads"] = []
+	var p := []
+	for v in pts:
+		p.append(snappedf(float(v), 0.1))
+	r["roads"].append({"pts": p, "year": state.year})
+	r["road_m"] = float(r.get("road_m", 0.0)) + m
+	return true
+
+
+static func road_point(pts: Array, u: float) -> Vector2:
+	var a := Vector2(float(pts[0]), float(pts[1]))
+	var c := Vector2(float(pts[2]), float(pts[3]))
+	var b := Vector2(float(pts[4]), float(pts[5]))
+	return a.lerp(c, u).lerp(c.lerp(b, u), u)
+
+
+static func road_length(pts: Array) -> float:
+	var m := 0.0
+	var prev := road_point(pts, 0.0)
+	for k in range(1, 21):
+		var q := road_point(pts, k / 20.0)
+		m += prev.distance_to(q)
+		prev = q
+	return m
+
+
+func road_cost(pts: Array) -> float:
+	return ceilf(road_length(pts) * ROAD_PRICE)
 
 
 ## Kosten und Ansehen je Verhandlungsergebnis
@@ -594,6 +640,8 @@ func law_support(law_id: String, option_id: String) -> float:
 
 const LOBBY_PRESTIGE := 10.0
 const SITE_MAX := 1.2             # bester Standortvorteil (Fluss + Bahn)
+const ROAD_PRICE := 12.0           # Taler je Meter gepflasterter Straße
+const ROAD_MAX := 260.0            # längste Straße auf einmal
 const CLEAR_PAY := 2500.0          # Entschädigung für eine Familie, die ihr Haus räumt
 const LAND_PRICE := 0.5            # Aufschlag für ein Grundstück am Marktplatz (Anteil der Baukosten)
 const FAMILY_UPKEEP := 30.0        # Taler pro Woche für den Haushalt der Familie
@@ -1119,7 +1167,7 @@ func _update_region(rid: String, supply: Dictionary, demand: Dictionary) -> void
 	r["food_fill"] = tier1 / maxf(1, count)
 	var basic := minf(r["food_fill"], 0.5 + 0.5 * r["water_fill"])
 	var rate := GROWTH_GOOD if basic >= 0.9 else lerpf(GROWTH_WORST, GROWTH_GOOD, clampf((basic - 0.5) / 0.4, 0.0, 1.0))
-	rate += (effect_sum("growth") + float(r.get("growth_bonus", 0.0)) + law_sum("growth")) / 52.0
+	rate += (effect_sum("growth") + float(r.get("growth_bonus", 0.0)) + minf(0.004, float(r.get("road_m", 0.0)) * 0.000008) + law_sum("growth")) / 52.0
 	var before: float = r["pop"]
 	r["pop"] = maxf(100.0, r["pop"] * (1.0 + rate))
 	r["basic"] = basic

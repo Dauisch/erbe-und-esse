@@ -11,7 +11,7 @@ const C := {
 	"tile": Color("8b3a2a"), "brown": Color("6b4a36"), "beam": Color("4a3524"), "dark": Color("3a2a1c"),
 }
 const ROAD_C := {"haupt": Color("8f8370"), "radial": Color("9b8f7a"), "gasse": Color("a39886"), "ring": Color("8a8070"),
-	"wall": Color("9b8f7a"), "outer": Color("a8987c"), "ufer": Color("8f8a7c"), "plaza": Color("8f846f"), "zufahrt": Color("a8997e")}
+	"wall": Color("9b8f7a"), "outer": Color("a8987c"), "ufer": Color("8f8a7c"), "plaza": Color("8f846f"), "zufahrt": Color("a8997e"), "neu": Color("9d9078")}
 const FIELD_C := [Color("c9b25a"), Color("8fae5a"), Color("a88a4a"), Color("b8c068"), Color("d2c070")]
 
 ## Texte zum Antippen: Name, Untertitel, Erklärung
