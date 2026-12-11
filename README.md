@@ -73,3 +73,13 @@ Baubefehle, Determinismus (wichtig für späteren Mehrspieler) und Speichern/Lad
 - Alle sichtbaren Texte über Schlüssel in `locale/strings.csv`.
 
 Einwohnerzahlen und Fruchtbarkeitswerte in `data/maps/rhein_ruhr.json` sind noch Platzhalter und werden in Phase 1 mit Quellen geprüft.
+
+## Spiel für Windows bauen
+
+Export-Vorlagen für Godot 4.6 einmal installieren (im Editor: Editor → Export-Vorlagen verwalten), dann:
+
+```
+godot --headless --path . --export-release "Windows" build/ErbeUndEsse.exe
+```
+
+Die .exe enthält alles (Daten eingebettet). Windows warnt beim ersten Start, weil sie nicht signiert ist: „Weitere Informationen“ → „Trotzdem ausführen“.
