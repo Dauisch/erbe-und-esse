@@ -216,3 +216,9 @@ UI_RANK,Platz %d von %d unter den großen Unternehmen,Rank %d of %d among the gr
 UI_RANKING,Rangliste,Ranking
 UI_YOUR_FAMILY,Familie %s,%s family
 UI_HOUSEHOLD,Haushalt pro Woche,Household per week
+UI_STAGE_TIP,Technik des Betriebs. Höhere Stufen brauchen eine Erfindung und bringen mehr pro Arbeiter.,The technology of the business. Higher stages need an invention and produce more per worker.
+UI_LEVELS_TIP,Wie groß der Betrieb ist. Jede Ebene hat eigene Arbeiter und eigene Erzeugung.,How large the business is. Each level has its own workers and output.
+UI_OWNER_TIP,Wem der Betrieb gehört. Kleinbesitzer sind viele kleine Leute ohne Firma.,Who owns the business. Small owners are many people without a company.
+UI_PROFIT_TIP,Verkauf minus Rohstoffe minus Löhne pro Woche zu heutigen Preisen.,Sales minus materials minus wages per week at today's prices.
+UI_COST_TIP,Was der Bau kostet. Fehlt Geld hilft ein Kredit (rechts).,What building costs. If money is short a loan helps (right side).
+UI_RETURN_TIP,Gewinn pro Jahr geteilt durch Baukosten. 25 % heißt: nach 4 Jahren ist der Bau bezahlt.,Profit per year divided by building cost. 25 % means the building has paid for itself after 4 years.

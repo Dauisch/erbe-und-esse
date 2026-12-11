@@ -508,7 +508,7 @@ func _refresh_region() -> void:
 	# bestehende Betriebe
 	_clear(_buildings)
 	for h in ["", "UI_STAGE", "UI_LEVELS", "UI_OWNER", "UI_PROFIT", "", ""]:
-		_buildings.add_child(_label(tr(h) if h != "" else "", 14, RED))
+		_buildings.add_child(_head(h))
 	var list: Array = r["buildings"]
 	for i in list.size():
 		var b: Dictionary = list[i]
@@ -537,7 +537,7 @@ func _refresh_region() -> void:
 	# neu bauen
 	_clear(_build_list)
 	for h in ["", "UI_COST", "UI_PROFIT", "UI_RETURN", ""]:
-		_build_list.add_child(_label(tr(h) if h != "" else "", 14, RED))
+		_build_list.add_child(_head(h))
 	for bid in sim.data.building_ids():
 		if not sim.allowed_here(_selected, bid):
 			continue
@@ -692,6 +692,15 @@ func _num(v: float) -> String:
 		out = "." + t.substr(t.length() - 3) + out
 		t = t.substr(0, t.length() - 3)
 	return ("-" if neg else "") + t + out
+
+
+## Spaltenkopf mit Erklärung beim Darüberfahren (Schlüssel + "_TIP")
+func _head(key: String) -> Label:
+	var l := _label(tr(key) if key != "" else "", 14, RED)
+	if key != "" and tr(key + "_TIP") != key + "_TIP":
+		l.tooltip_text = tr(key + "_TIP")
+		l.mouse_filter = Control.MOUSE_FILTER_STOP
+	return l
 
 
 func _label(text: String, size: int, color: Color = INK) -> Label:
