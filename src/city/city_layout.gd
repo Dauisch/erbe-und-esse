@@ -8,7 +8,7 @@ const W := 180                # halbe Kantenlänge des Gebiets
 const N := 360                # Rasterzellen je Seite (1 m)
 const RIVER_Z := -31.0
 const RIVER_HALF := 6.5
-const RW := {"haupt": 5.0, "radial": 3.6, "gasse": 2.4, "ring": 8.0, "wall": 3.0, "outer": 3.4, "ufer": 3.0, "plaza": 12.0}
+const RW := {"haupt": 5.0, "radial": 3.6, "gasse": 2.4, "ring": 8.0, "wall": 3.0, "outer": 3.4, "ufer": 3.0, "plaza": 12.0, "zufahrt": 2.2}
 const CAP := {"timber": 25, "burgher": 35, "brick": 45, "grunder": 90, "shop": 60, "villa": 14, "tenement": 110, "colony": 12}
 
 var grid := PackedByteArray()  # 0 frei, 1 belegt, 2 Straße
@@ -125,6 +125,43 @@ func place_free(w: float, d: float, cx: float, cz: float, max_r: int) -> Variant
 
 
 # ---------------------------------------------------------------- Straßen
+
+## Zufahrt, die der Bürgermeister zum Grundstück baut: geschwungener Weg zur nächsten Straße
+func _access_road(c: Vector2) -> void:
+	var best := Vector2.INF
+	var bd := INF
+	var R := 45
+	var cx := int(c.x + W)
+	var cz := int(c.y + W)
+	for j in range(maxi(0, cz - R), mini(N, cz + R)):
+		for i in range(maxi(0, cx - R), mini(N, cx + R)):
+			if grid[j * N + i] == 2:
+				var p := Vector2(i - W + 0.5, j - W + 0.5)
+				var d := p.distance_squared_to(c)
+				if d < bd:
+					bd = d
+					best = p
+	if best == Vector2.INF:
+		return
+	# Start am Rand des Grundstücks, Richtung Straße
+	var dir := (best - c).normalized()
+	var half := Vector2(PLOT_W / 2.0, PLOT_D / 2.0)
+	var t := minf(half.x / maxf(0.001, absf(dir.x)), half.y / maxf(0.001, absf(dir.y)))
+	var a := c + dir * (t + 0.4)
+	if a.distance_to(best) < 1.5:
+		return
+	# Bogen: Kontrollpunkt seitlich versetzt, damit der Weg nicht schnurgerade ist
+	var mid := (a + best) / 2.0
+	var side := Vector2(-dir.y, dir.x) * a.distance_to(best) * 0.25 * (1.0 if rnd() < 0.5 else -1.0)
+	var ctrl := mid + side
+	var prev := a
+	var steps := maxi(2, ceili(a.distance_to(best) / 3.0))
+	for k in range(1, steps + 1):
+		var u := float(k) / steps
+		var q := a.lerp(ctrl, u).lerp(ctrl.lerp(best, u), u)
+		var seg := {"x0": prev.x, "z0": prev.y, "x1": q.x, "z1": q.y, "k": "zufahrt"}
+		_lay_road(seg)
+		prev = q
 
 func seg_rect(s: Dictionary) -> Array:
 	var a := atan2(s.z1 - s.z0, s.x1 - s.x0)
@@ -315,6 +352,7 @@ func generate(year: int, pop: int, p_rr: float, opts: Dictionary) -> void:
 		var at: Variant = place_free(PLOT_W, PLOT_D, float(pl["x"]), float(pl["z"]), 40)
 		if at != null:
 			specials.append({"type": "own_works", "x": at.x, "z": at.y, "ry": 0.0, "late": late, "bld": pl["type"], "cat": pl.get("cat", "industry")})
+			_access_road(at)
 	# Mauer mit Toren (1836) bzw. Ring mit Torburgen und Bäumen (1880)
 	var wall_r := Rw + (6.5 if late else 4.0)
 	var te := asin(maxf(-1.0, (-18.5 - M.y) / wall_r))
@@ -485,7 +523,7 @@ func district(x: float, z: float, inner: bool) -> String:
 func make_lots(list: Array, c: Vector2, rw: float) -> Array:
 	var lots := []
 	for s in list:
-		if s.k == "ufer":
+		if s.k == "ufer" or s.k == "zufahrt":
 			continue
 		var a := atan2(s.z1 - s.z0, s.x1 - s.x0)
 		var length := Vector2(s.x1 - s.x0, s.z1 - s.z0).length()

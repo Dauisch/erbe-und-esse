@@ -78,7 +78,7 @@ static func new_game(start_path: String) -> RefCounted:
 func apply_command(cmd: Dictionary) -> bool:
 	match cmd.get("type", ""):
 		"build":
-			return _cmd_build(cmd["region"], cmd["building"], cmd.get("pos", []), float(cmd.get("land", 0.0)))
+			return _cmd_build(cmd["region"], cmd["building"], cmd.get("pos", []), float(cmd.get("land", 0.0)), float(cmd.get("site", 1.0)))
 		"upgrade":
 			return _cmd_upgrade(cmd["region"], int(cmd["index"]))
 		"close":
@@ -223,12 +223,18 @@ func _has_room(region_id: String, building_id: String) -> bool:
 
 ## pos: Grundstück in der Stadtansicht [x, z] (leer = irgendwo in der Region).
 ## land: Lage 0 (Stadtrand) bis 1 (Marktplatz); Boden in der Mitte ist teurer.
-func _cmd_build(region_id: String, building_id: String, pos: Array = [], land: float = 0.0) -> bool:
+## site: Standortvorteil (1,0 normal, bis 1,2 am Fluss und an der Bahn: billigerer Transport)
+func _cmd_build(region_id: String, building_id: String, pos: Array = [], land: float = 0.0, site: float = 1.0) -> bool:
 	var cost := build_cost(building_id) + plot_cost(building_id, land)
 	if not can_build(region_id, building_id) or state.treasury < cost:
 		return false
 	state.treasury -= cost
 	_add_level(region_id, building_id, "family")
+	# Standortvorteil als Mittel über alle Ebenen des Betriebs
+	for b in state.regions[region_id]["buildings"]:
+		if b["type"] == building_id and b["owner"] == "family" and b["stage"] == _best_stage(building_id):
+			var n: int = b["level"]
+			b["site"] = (float(b.get("site", 1.0)) * (n - 1) + clampf(site, 1.0, SITE_MAX)) / n
 	if pos.size() == 2:
 		var r: Dictionary = state.regions[region_id]
 		if not r.has("plots"):
@@ -535,6 +541,7 @@ func law_support(law_id: String, option_id: String) -> float:
 
 
 const LOBBY_PRESTIGE := 10.0
+const SITE_MAX := 1.2             # bester Standortvorteil (Fluss + Bahn)
 const LAND_PRICE := 0.5            # Aufschlag für ein Grundstück am Marktplatz (Anteil der Baukosten)
 const FAMILY_UPKEEP := 30.0        # Taler pro Woche für den Haushalt der Familie
 const FAMILY_SPEND := 0.002        # dazu 0,2 % der Kasse pro Woche (etwa 10 % im Jahr)
@@ -660,7 +667,7 @@ func tick() -> void:
 		for b in r["buildings"]:
 			var def: Dictionary = data.buildings[b["type"]]
 			var stage := _stage(b)
-			var mult: float = labor * b["level"]
+			var mult: float = labor * b["level"] * float(b.get("site", 1.0))
 			if def.has("fertility"):
 				mult *= float(r["fertility"].get(def["fertility"], 5)) / 5.0
 			if def.has("deposit"):

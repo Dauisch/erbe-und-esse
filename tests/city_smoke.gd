@@ -29,17 +29,27 @@ func _ready() -> void:
 		var money: float = Game.sim.state.treasury
 		scene._build_here(bid, Vector3(40, 0, 30), scene.land_value(Vector3(40, 0, 30)))
 		scene._build_here(bid, Vector3(-4, 0, 2), scene.land_value(Vector3(-4, 0, 2)))
+		scene._build_here(bid, Vector3(95, 0, 85), 0.0)
 		await get_tree().process_frame
-		if Game.sim.family_plots(rid).size() != before + 2:
+		if Game.sim.family_plots(rid).size() != before + 3:
 			fails.append("%s: Grundstücke nicht gespeichert" % rid)
 		var own := 0
 		for sp in scene._layout.specials:
 			if sp.type == "own_works":
 				own += 1
-		if own != before + 2:
+		if own != before + 3:
 			fails.append("%s: eigene Betriebe nicht in der Stadt (%d)" % [rid, own])
+		var acc := 0
+		for rd in scene._layout.roads:
+			if rd.k == "zufahrt":
+				acc += 1
+		if acc == 0:
+			fails.append("%s: keine Zufahrt gebaut" % rid)
+		var site: Dictionary = scene.site_value(Vector3(0, 0, -15))
+		if not site["river"]:
+			fails.append("%s: Flussufer nicht erkannt" % rid)
 		var paid: float = money - Game.sim.state.treasury
-		if paid <= 2.0 * Game.sim.build_cost(bid):
+		if paid <= 3.0 * Game.sim.build_cost(bid):
 			fails.append("%s: Bodenpreis fehlt" % rid)
 		scene._open_menu(Vector3(60, 0, 40), Vector2(400, 300))
 		if scene._menu == null:

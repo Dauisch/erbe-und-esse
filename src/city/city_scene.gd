@@ -289,6 +289,19 @@ func land_value(hit: Vector3) -> float:
 	return clampf(1.0 - d / maxf(1.0, _layout.Rr), 0.0, 1.0)
 
 
+## Standortvorteil: am Fluss (Schiffe) und an der Bahn je +10 % mehr Ertrag
+func site_value(hit: Vector3) -> Dictionary:
+	var out := {"river": false, "rail": false, "factor": 1.0}
+	if _layout == null:
+		return out
+	out["river"] = hit.z < -23.0 + 16.0
+	for sp in _layout.specials:
+		if sp.type == "rail" and absf(hit.z - sp.z) < 14.0:
+			out["rail"] = true
+	out["factor"] = 1.0 + (0.1 if out["river"] else 0.0) + (0.1 if out["rail"] else 0.0)
+	return out
+
+
 func _close_menu() -> void:
 	if _menu != null:
 		_menu.queue_free()
@@ -307,7 +320,12 @@ func _open_menu(hit: Vector3, screen: Vector2) -> void:
 	var outer := VBoxContainer.new()
 	_menu.add_child(outer)
 	var head := Label.new()
+	var site := site_value(hit)
 	head.text = "%s %d %%" % [tr("UI_LAND"), roundi(land * 100)]
+	if site["river"]:
+		head.text += "\n" + tr("UI_SITE_RIVER")
+	if site["rail"]:
+		head.text += "\n" + tr("UI_SITE_RAIL")
 	head.add_theme_color_override("font_color", RED)
 	head.add_theme_font_size_override("font_size", 17)
 	outer.add_child(head)
@@ -325,7 +343,7 @@ func _open_menu(hit: Vector3, screen: Vector2) -> void:
 		if not sim.allowed_here(region, bid) or not sim.has_room(region, bid):
 			continue
 		var c: float = sim.build_cost(bid) + sim.plot_cost(bid, land)
-		rows.append([bid, c, sim.expected_profit(region, bid, sim.best_stage(bid)) * 52.0 / maxf(1.0, c)])
+		rows.append([bid, c, sim.expected_profit(region, bid, sim.best_stage(bid)) * float(site["factor"]) * 52.0 / maxf(1.0, c)])
 	rows.sort_custom(func(a, b): return a[2] > b[2])
 	for row in rows:
 		var bid: String = row[0]
@@ -352,7 +370,7 @@ func _open_menu(hit: Vector3, screen: Vector2) -> void:
 
 func _build_here(bid: String, hit: Vector3, land: float) -> void:
 	var g = get_node("/root/Game")
-	var ok: bool = g.command({"type": "build", "region": region, "building": bid, "pos": [hit.x, hit.z], "land": land})
+	var ok: bool = g.command({"type": "build", "region": region, "building": bid, "pos": [hit.x, hit.z], "land": land, "site": site_value(hit)["factor"]})
 	_close_menu()
 	if ok:
 		_play_sound("sawmill")
@@ -387,8 +405,8 @@ func screenshot_setup(args: Array) -> void:
 		g.sim.state.treasury = 500000.0
 		_build_btn.button_pressed = true
 		_build_here("brickworks", Vector3(30, 0, 25), land_value(Vector3(30, 0, 25)))
-		_build_here("sawmill", Vector3(-30, 0, 40), land_value(Vector3(-30, 0, 40)))
-		_open_menu(Vector3(10, 0, 60), Vector2(900, 380))
+		_build_here("sawmill", Vector3(-62, 0, 58), land_value(Vector3(-62, 0, 58)))
+		_open_menu(Vector3(30, 0, -16), Vector2(900, 380))
 
 
 func _paper() -> StyleBoxFlat:

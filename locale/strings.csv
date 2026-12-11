@@ -227,3 +227,5 @@ UI_CITY_BUILD_HELP,Tippe auf einen freien Platz. Du siehst was du dort bauen kan
 UI_LAND,Lage (Bodenpreis),Location (land price)
 UI_NOTHING_TO_BUILD,Hier ist nichts mehr frei.,Nothing left to build here.
 UI_BUILT,%s gebaut. Die grüne Fahne zeigt deinen Betrieb.,%s built. The green flag marks your business.
+UI_SITE_RIVER,Am Fluss: Schiffe bringen Rohstoffe (+10 % Ertrag),By the river: ships bring materials (+10 % output)
+UI_SITE_RAIL,An der Bahn: billiger Transport (+10 % Ertrag),By the railway: cheaper transport (+10 % output)
