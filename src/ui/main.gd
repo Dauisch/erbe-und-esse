@@ -246,6 +246,7 @@ func _refresh_dynasty() -> void:
 		if m.get("alive", true) and m.get("parent", "") != "":
 			kids += 1
 	_fam.add_child(_label("%s: %d" % [tr("UI_CHILDREN"), kids], 15))
+	_fam.add_child(_label("%s: %s" % [tr("UI_HOUSEHOLD"), _num(Game.sim.last_family_spending)], 15))
 	for i in range(s.family_news.size() - 1, maxi(-1, s.family_news.size() - 3), -1):
 		var n: Dictionary = s.family_news[i]
 		var txt := ""
