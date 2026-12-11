@@ -45,8 +45,24 @@ func command(cmd: Dictionary) -> bool:
 	return sim.apply_command(cmd)
 
 
+const MANUAL := "spielstand"
+
+
 func has_save(slot: String = "autosave") -> bool:
 	return FileAccess.file_exists("%s/%s.json" % [SaveSystem.SAVE_DIR, slot])
+
+
+## Neuester Spielstand: eigener (Speichern-Knopf) oder automatischer (Jahreswechsel)
+func newest_save() -> String:
+	var best := ""
+	var t := -1
+	for slot in [MANUAL, "autosave"]:
+		if has_save(slot):
+			var m := FileAccess.get_modified_time("%s/%s.json" % [SaveSystem.SAVE_DIR, slot])
+			if int(m) > t:
+				t = int(m)
+				best = slot
+	return best
 
 
 func save_game(slot: String = "autosave") -> bool:

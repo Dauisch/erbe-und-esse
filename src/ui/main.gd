@@ -133,10 +133,10 @@ func _top_bar() -> Control:
 	pol.pressed.connect(_toggle_politics)
 	bar.add_child(pol)
 	var save := _small_button(tr("UI_SAVE"))
-	save.pressed.connect(func(): _flash(tr("UI_SAVED") if Game.save_game() else "Fehler"))
+	save.pressed.connect(func(): _flash(tr("UI_SAVED") if Game.save_game(Game.MANUAL) else "Fehler"))
 	bar.add_child(save)
 	var load_b := _small_button(tr("UI_LOAD"))
-	load_b.pressed.connect(func(): _flash(tr("UI_LOADED") if Game.load_game() else "Fehler"))
+	load_b.pressed.connect(func(): _flash(tr("UI_LOADED") if Game.load_game(Game.MANUAL) else "Fehler"))
 	bar.add_child(load_b)
 	var lang := _small_button(tr("UI_LANGUAGE"))
 	lang.pressed.connect(_toggle_language)
@@ -363,10 +363,10 @@ func _show_intro() -> void:
 		_close_overlay())
 	row.add_child(new_b)
 	var load_b := _button(tr("UI_CONTINUE"))
-	load_b.disabled = not Game.has_save()
+	load_b.disabled = Game.newest_save() == ""
 	load_b.pressed.connect(func():
 		Game.started = true
-		Game.load_game()
+		Game.load_game(Game.newest_save())
 		_close_overlay()
 		_refresh())
 	row.add_child(load_b)

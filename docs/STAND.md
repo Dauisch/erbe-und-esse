@@ -60,7 +60,7 @@ Regeln in `docs/stadtgenerator.md`, Stile in `docs/baustile.md`. Kurz: nichts ü
 4. Leichte Deflation (Preise 75–90 % vom Grundpreis).
 5. MVP-Ziel 25 Regionen statt 12.
 6. 3 Bevölkerungsschichten (Arbeiter, Bürger, Oberschicht) fehlen noch.
-7. „Speichern“ und das automatische Speichern nutzen denselben Platz (ein Spielstand).
+7. Nur ein eigener Spielstand plus ein automatischer (Jahreswechsel). Mehrere Plätze später.
 
 **Stadt**
 - Spieler baut selbst in der Stadt: Straßen, Grundstücke, Touch-Bedienung.
