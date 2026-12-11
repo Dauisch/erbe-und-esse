@@ -26,6 +26,8 @@ var houses: Array = []         # {kind,x,z,ry,L,D,H,gable,inner,roof,main,corner
 var specials: Array = []       # {type,x,z,ry,...}
 var fields: Array = []         # {x,z,c}
 var trees: Array = []          # {x,z,s}
+const PLOT_W := 7.0           # Grundstück eines eigenen Betriebs (Breite, Tiefe)
+const PLOT_D := 6.0
 var walls: Array = []          # {x,z,ry}
 
 
@@ -308,6 +310,11 @@ func generate(year: int, pop: int, p_rr: float, opts: Dictionary) -> void:
 	for s in _connected(segs):
 		_lay_road(s)
 	specials.append({"type": "bridge", "x": M.x, "z": RIVER_Z if river == "big" else -26.0, "ry": 0.0, "late": late, "small": river != "big"})
+	# Grundstücke des Spielers: dort wo er getippt hat, sonst der nächste freie Platz
+	for pl in opts.get("plots", []):
+		var at: Variant = place_free(PLOT_W, PLOT_D, float(pl["x"]), float(pl["z"]), 40)
+		if at != null:
+			specials.append({"type": "own_works", "x": at.x, "z": at.y, "ry": 0.0, "late": late, "bld": pl["type"], "cat": pl.get("cat", "industry")})
 	# Mauer mit Toren (1836) bzw. Ring mit Torburgen und Bäumen (1880)
 	var wall_r := Rw + (6.5 if late else 4.0)
 	var te := asin(maxf(-1.0, (-18.5 - M.y) / wall_r))

@@ -222,3 +222,8 @@ UI_OWNER_TIP,Wem der Betrieb gehört. Kleinbesitzer sind viele kleine Leute ohne
 UI_PROFIT_TIP,Verkauf minus Rohstoffe minus Löhne pro Woche zu heutigen Preisen.,Sales minus materials minus wages per week at today's prices.
 UI_COST_TIP,Was der Bau kostet. Fehlt Geld hilft ein Kredit (rechts).,What building costs. If money is short a loan helps (right side).
 UI_RETURN_TIP,Gewinn pro Jahr geteilt durch Baukosten. 25 % heißt: nach 4 Jahren ist der Bau bezahlt.,Profit per year divided by building cost. 25 % means the building has paid for itself after 4 years.
+UI_CITY_BUILD,Bauen,Build
+UI_CITY_BUILD_HELP,Tippe auf einen freien Platz. Du siehst was du dort bauen kannst. In der Mitte ist der Boden teurer als am Stadtrand.,Tap a free spot to see what you can build there. Land costs more in the centre than at the edge.
+UI_LAND,Lage (Bodenpreis),Location (land price)
+UI_NOTHING_TO_BUILD,Hier ist nichts mehr frei.,Nothing left to build here.
+UI_BUILT,%s gebaut. Die grüne Fahne zeigt deinen Betrieb.,%s built. The green flag marks your business.

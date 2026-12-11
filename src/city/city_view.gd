@@ -30,6 +30,7 @@ const INFO := {
 	"gate": ["Stadttor", "Befestigung", "Durch die Tore führen die Landstraßen in die Stadt. 1880 bleiben einige als Denkmal am Ring stehen."],
 	"rail": ["Eisenbahn", "Transport", "Bringt Kohle aus dem Ruhrgebiet und nimmt Waren mit."],
 	"station": ["Bahnhof", "Transport", "Hier kommen Reisende und Waren an. Um den Bahnhof entsteht ein Geschäftsviertel."],
+	"own_works": ["Dein Betrieb", "Familienbesitz", "Hier steht ein Betrieb deiner Familie. Die grüne Fahne zeigt es an."],
 	"factory": ["Fabrik", "Industrie", "Dampfmaschinen treiben die Maschinen an. Braucht Kohle und viele Arbeiter."],
 	"mine": ["Zeche", "Bergbau", "Der Förderturm hebt die Kohle aus großer Tiefe."],
 	"colony": ["Zechensiedlung", "Werkssiedlung", "Kleine Backsteinhäuser mit Nutzgärten für die Bergleute."],
@@ -176,7 +177,7 @@ func build(p_layout) -> void:
 		pick.append({"pos": Vector3(h.x, 3, h.z), "r": maxf(h.L, h.D) * 0.6, "key": h.kind})
 	for sp in layout.specials:
 		special(sp)
-		pick.append({"pos": Vector3(sp.x, 4, sp.z), "r": 8.0 if sp.type in ["dom", "fort", "factory", "harbour", "engine_works", "station", "familiensitz", "krankenhaus"] else 4.0, "key": sp.type})
+		pick.append({"pos": Vector3(sp.x, 4, sp.z), "r": 6.0 if sp.type == "own_works" else 8.0 if sp.type in ["dom", "fort", "factory", "harbour", "engine_works", "station", "familiensitz", "krankenhaus"] else 4.0, "key": sp.type, "bld": sp.get("bld", "")})
 	_commit()
 
 
@@ -427,6 +428,27 @@ func special(s: Dictionary) -> void:
 			roof(tr, 6.4, 2.4, w + 0.4, C.slate, 0, 7, 0, PI / 2)
 			bx(tr, 4, 11, 4, Color("c9b79a"), 0, 0, -1)
 			cyl(tr, 3.4, 2, 3.4, C.copper, 0, 11, -1, "cone")
+		"own_works":
+			# eigener Betrieb des Spielers (Grundstück 7 × 6 m): Form nach Art, immer mit grüner Familienfahne
+			match String(s.get("cat", "industry")):
+				"agriculture":
+					bx(tr, 6.2, 3.2, 4.8, Color("8a6a4a"), 0, 0, 0)
+					roof(tr, 5.2, 2.2, 6.6, C.tile, 0, 3.2, 0, PI / 2)
+					bx(tr, 2.0, 2.0, 0.1, C.dark, 0, 0, -2.45)
+				"extraction":
+					for dx in [-0.9, 0.9]:
+						bx(tr, 0.3, 8, 0.3, Color("4f565e"), dx - 1.8, 0, 0)
+					_part("cyl", tr, Vector3(2.0, 0.3, 2.0), Color("2d2f33"), Vector3(-1.8, 7.8, 0), 0.0)
+					bx(tr, 3.4, 3.0, 4.4, C.brick, 1.6, 0, 0)
+					roof(tr, 4.8, 1.4, 3.8, Color("4d5560"), 1.6, 3.0, 0, PI / 2)
+				_:
+					bx(tr, 6.2, 4.2 if late else 3.6, 4.8, C.brick, 0, 0, 0)
+					roof(tr, 5.2, 1.8, 6.6, Color("4d5560"), 0, 4.2 if late else 3.6, 0, PI / 2)
+					bx(tr, 0.8, 9, 0.8, Color("8a3a25"), 2.2, 0, 1.4)
+					for wx in [-2.0, 0.0, 2.0]:
+						bx(tr, 1.0, 1.2, 0.06, Color("3d4a5c"), wx, 1.4, -2.44)
+			bx(tr, 0.12, 7, 0.12, Color("3a2a1c"), -3.2, 0, -2.6)
+			bx(tr, 0.06, 1.0, 1.6, Color("3d8a45"), -3.2, 5.8, -1.75)
 		"factory":
 			bx(tr, 22 if late else 18, 7 if late else 5, 10, C.brick, 0, 0, 0)
 			for i in 4:
@@ -532,4 +554,7 @@ func info_at(p: Vector3) -> Array:
 	if best == null:
 		return []
 	last_key = best.key
+	if best.key == "own_works":
+		last_key = String(best.bld)
+		return [tr("BLD_" + String(best.bld).to_upper()), INFO.own_works[1], INFO.own_works[2]]
 	return INFO.get(best.key, [best.key, "", ""])

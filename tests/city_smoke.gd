@@ -21,6 +21,30 @@ func _ready() -> void:
 			scene._play_sound(scene._view.last_key)
 			if scene._player == null or scene._player.stream == null:
 				fails.append("%s %d: kein Geräusch" % [rid, y])
+		# selbst bauen: Grundstück am Rand und in der Mitte
+		Game.sim.state.treasury = 1000000.0
+		scene._build_mode = true
+		var bid := "brickworks" if rid == "koeln" else "smithy"
+		var before: int = Game.sim.family_plots(rid).size()
+		var money: float = Game.sim.state.treasury
+		scene._build_here(bid, Vector3(40, 0, 30), scene.land_value(Vector3(40, 0, 30)))
+		scene._build_here(bid, Vector3(-4, 0, 2), scene.land_value(Vector3(-4, 0, 2)))
+		await get_tree().process_frame
+		if Game.sim.family_plots(rid).size() != before + 2:
+			fails.append("%s: Grundstücke nicht gespeichert" % rid)
+		var own := 0
+		for sp in scene._layout.specials:
+			if sp.type == "own_works":
+				own += 1
+		if own != before + 2:
+			fails.append("%s: eigene Betriebe nicht in der Stadt (%d)" % [rid, own])
+		var paid: float = money - Game.sim.state.treasury
+		if paid <= 2.0 * Game.sim.build_cost(bid):
+			fails.append("%s: Bodenpreis fehlt" % rid)
+		scene._open_menu(Vector3(60, 0, 40), Vector2(400, 300))
+		if scene._menu == null:
+			fails.append("%s: Baumenü fehlt" % rid)
+		scene._close_menu()
 		scene._svc.stretch_shrink = 3
 		await get_tree().process_frame
 		scene.queue_free()

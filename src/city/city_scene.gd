@@ -34,6 +34,10 @@ var _pitch := 0.75
 var _dist := 150.0
 var _touches := {}
 var _press_pos := Vector2.ZERO
+var _build_mode := false
+var _build_btn: Button
+var _menu: PanelContainer
+var _layout
 var _moved := 0.0
 
 
@@ -104,6 +108,14 @@ func _build_ui() -> void:
 		var b := _button(str(p))
 		b.pressed.connect(func(): pixel = p; _svc.stretch_shrink = p)
 		bar.add_child(b)
+	if get_node_or_null("/root/Game") != null:
+		_build_btn = _button(tr("UI_CITY_BUILD"))
+		_build_btn.toggle_mode = true
+		_build_btn.toggled.connect(func(on: bool):
+			_build_mode = on
+			_close_menu()
+			_info.text = tr("UI_CITY_BUILD_HELP") if on else tr("UI_CITY_HELP"))
+		bar.add_child(_build_btn)
 	var ip := PanelContainer.new()
 	ip.add_theme_stylebox_override("panel", _paper())
 	ip.position = Vector2(16, 80)
@@ -120,6 +132,7 @@ func _rebuild() -> void:
 	if _view != null:
 		_view.queue_free()
 	var layout = CityLayout.build(year, view_pop, city_opts())
+	_layout = layout
 	_view = CityView.new()
 	_view.style = STYLE.get(region, "")
 	_view.build(layout)
@@ -156,6 +169,10 @@ func city_opts() -> Dictionary:
 		if l["done"] and l["region"] == region:
 			lms.append(l["id"])
 	o["landmarks"] = lms
+	var plots := []
+	for pl in g.sim.family_plots(region):
+		plots.append({"type": pl["type"], "x": pl["x"], "z": pl["z"], "cat": g.sim.data.buildings[pl["type"]]["category"]})
+	o["plots"] = plots
 	return o
 
 
@@ -254,10 +271,102 @@ func _tap(pos: Vector2) -> void:
 	if absf(dir.y) < 0.001:
 		return
 	var hit := from + dir * (-from.y / dir.y)
+	_close_menu()
 	var info: Array = _view.info_at(hit)
+	if _build_mode and info.is_empty():
+		_open_menu(hit, pos)
+		return
 	_info.text = tr("UI_CITY_HELP") if info.is_empty() else "%s\n%s\n\n%s" % info
 	if not info.is_empty():
 		_play_sound(_view.last_key)
+
+
+## Lage des Grundstücks: 1 am Marktplatz, 0 am Stadtrand
+func land_value(hit: Vector3) -> float:
+	if _layout == null:
+		return 0.0
+	var d := Vector2(hit.x, hit.z).distance_to(_layout.M)
+	return clampf(1.0 - d / maxf(1.0, _layout.Rr), 0.0, 1.0)
+
+
+func _close_menu() -> void:
+	if _menu != null:
+		_menu.queue_free()
+		_menu = null
+
+
+## Liste der Betriebe, die man auf diesem Grundstück bauen kann (mit Bodenpreis)
+func _open_menu(hit: Vector3, screen: Vector2) -> void:
+	var g = get_node_or_null("/root/Game")
+	if g == null:
+		return
+	var sim = g.sim
+	var land := land_value(hit)
+	_menu = PanelContainer.new()
+	_menu.add_theme_stylebox_override("panel", _paper())
+	var outer := VBoxContainer.new()
+	_menu.add_child(outer)
+	var head := Label.new()
+	head.text = "%s %d %%" % [tr("UI_LAND"), roundi(land * 100)]
+	head.add_theme_color_override("font_color", RED)
+	head.add_theme_font_size_override("font_size", 17)
+	outer.add_child(head)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(340, minf(460.0, get_viewport_rect().size.y - 200.0))
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	outer.add_child(scroll)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 4)
+	scroll.add_child(box)
+	var n := 0
+	# beste Rendite zuerst
+	var rows := []
+	for bid in sim.data.building_ids():
+		if not sim.allowed_here(region, bid) or not sim.has_room(region, bid):
+			continue
+		var c: float = sim.build_cost(bid) + sim.plot_cost(bid, land)
+		rows.append([bid, c, sim.expected_profit(region, bid, sim.best_stage(bid)) * 52.0 / maxf(1.0, c)])
+	rows.sort_custom(func(a, b): return a[2] > b[2])
+	for row in rows:
+		var bid: String = row[0]
+		var cost: float = row[1]
+		var roi: float = row[2]
+		var b := Button.new()
+		b.text = "%s   %s   %d %%" % [tr("BLD_" + bid.to_upper()), _num(cost), roundi(roi * 100)]
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.custom_minimum_size = Vector2(320, 40)
+		b.add_theme_font_size_override("font_size", 15)
+		b.disabled = sim.state.treasury < cost
+		b.pressed.connect(func(): _build_here(bid, hit, land))
+		box.add_child(b)
+		n += 1
+	if n == 0:
+		var l := Label.new()
+		l.text = tr("UI_NOTHING_TO_BUILD")
+		l.add_theme_color_override("font_color", INK)
+		box.add_child(l)
+	add_child(_menu)
+	var vs := get_viewport_rect().size
+	_menu.position = Vector2(clampf(screen.x + 12, 0, vs.x - 380), clampf(screen.y - 40, 70, maxf(70.0, vs.y - 560.0)))
+
+
+func _build_here(bid: String, hit: Vector3, land: float) -> void:
+	var g = get_node("/root/Game")
+	var ok: bool = g.command({"type": "build", "region": region, "building": bid, "pos": [hit.x, hit.z], "land": land})
+	_close_menu()
+	if ok:
+		_play_sound("sawmill")
+		_rebuild()
+		_info.text = tr("UI_BUILT") % tr("BLD_" + bid.to_upper())
+
+
+func _num(v: float) -> String:
+	var s := str(roundi(v))
+	var out := ""
+	while s.length() > 3:
+		out = "." + s.substr(s.length() - 3) + out
+		s = s.substr(0, s.length() - 3)
+	return s + out
 
 
 ## Für Bildschirmfotos: Jahr, Einwohner, Kamera setzen
@@ -273,6 +382,13 @@ func screenshot_setup(args: Array) -> void:
 	if args.size() > 4:
 		region = String(args[4])
 	_rebuild()
+	if args.size() > 5 and String(args[5]) == "bauen":
+		var g = get_node("/root/Game")
+		g.sim.state.treasury = 500000.0
+		_build_btn.button_pressed = true
+		_build_here("brickworks", Vector3(30, 0, 25), land_value(Vector3(30, 0, 25)))
+		_build_here("sawmill", Vector3(-30, 0, 40), land_value(Vector3(-30, 0, 40)))
+		_open_menu(Vector3(10, 0, 60), Vector2(900, 380))
 
 
 func _paper() -> StyleBoxFlat:

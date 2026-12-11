@@ -63,7 +63,7 @@ Regeln in `docs/stadtgenerator.md`, Stile in `docs/baustile.md`. Kurz: nichts ü
 7. Nur ein eigener Spielstand plus ein automatischer (Jahreswechsel). Mehrere Plätze später.
 
 **Stadt**
-- Spieler baut selbst in der Stadt: Straßen, Grundstücke, Touch-Bedienung.
+- Spieler baut selbst in der Stadt: **Grundstücke fertig** (Knopf „Bauen“ in der Stadtansicht, auf freien Platz tippen, Liste nach Rendite, Bodenpreis bis +50 % am Marktplatz, eigener Betrieb mit grüner Fahne; gespeichert in `regions[].plots`, Generator setzt ihn auf den nächsten freien 7 × 6-m-Platz). Offen: Straßen selbst ziehen, Standortvorteile (Fluss, Bahn), Abriss, Viertel/Rauch – Fragen 1–6 an Luis vom 11.12. mittags.
 - Viertel und feste Bauten je Stadt mit Quelle in die Kartendaten. Befestigung 1836 je Stadt: Mauer (Köln, Aachen, Soest, Dortmund …), Promenade (Münster, Düsseldorf, Bonn), offen (Elberfeld, Bochum).
 - Weitere Stil-Presets (Hanse, Preußen, Sachsen, Süd, Südwest).
 - Geräusche beim Antippen sind da (selbst erzeugt: Säge, Hammer, Glocke, Wasser, Pfeife, Tür; `tools/make_sounds.py`). Musik und Umgebungsgeräusche fehlen.

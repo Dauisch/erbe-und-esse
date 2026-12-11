@@ -78,7 +78,7 @@ static func new_game(start_path: String) -> RefCounted:
 func apply_command(cmd: Dictionary) -> bool:
 	match cmd.get("type", ""):
 		"build":
-			return _cmd_build(cmd["region"], cmd["building"])
+			return _cmd_build(cmd["region"], cmd["building"], cmd.get("pos", []), float(cmd.get("land", 0.0)))
 		"upgrade":
 			return _cmd_upgrade(cmd["region"], int(cmd["index"]))
 		"close":
@@ -221,12 +221,40 @@ func _has_room(region_id: String, building_id: String) -> bool:
 	return used < cap
 
 
-func _cmd_build(region_id: String, building_id: String) -> bool:
-	if not can_build(region_id, building_id):
+## pos: Grundstück in der Stadtansicht [x, z] (leer = irgendwo in der Region).
+## land: Lage 0 (Stadtrand) bis 1 (Marktplatz); Boden in der Mitte ist teurer.
+func _cmd_build(region_id: String, building_id: String, pos: Array = [], land: float = 0.0) -> bool:
+	var cost := build_cost(building_id) + plot_cost(building_id, land)
+	if not can_build(region_id, building_id) or state.treasury < cost:
 		return false
-	state.treasury -= build_cost(building_id)
+	state.treasury -= cost
 	_add_level(region_id, building_id, "family")
+	if pos.size() == 2:
+		var r: Dictionary = state.regions[region_id]
+		if not r.has("plots"):
+			r["plots"] = []
+		r["plots"].append({"type": building_id, "x": float(pos[0]), "z": float(pos[1]), "year": state.year})
 	return true
+
+
+## Bodenpreis: am Stadtrand nichts extra, am Marktplatz die Hälfte der Baukosten dazu
+func plot_cost(building_id: String, land: float) -> float:
+	return build_cost(building_id) * LAND_PRICE * clampf(land, 0.0, 1.0)
+
+
+## Eigene Grundstücke in der Stadt, nur solange die Familie dort noch so einen Betrieb hat
+func family_plots(region_id: String) -> Array:
+	var r: Dictionary = state.regions[region_id]
+	var owned := {}
+	for b in r["buildings"]:
+		if b["owner"] == "family":
+			owned[b["type"]] = int(owned.get(b["type"], 0)) + int(b["level"])
+	var out := []
+	for p in r.get("plots", []):
+		if int(owned.get(p["type"], 0)) > 0:
+			owned[p["type"]] = int(owned[p["type"]]) - 1
+			out.append(p)
+	return out
 
 
 func _order_materials(per_unit: Dictionary, units: float) -> void:
@@ -507,6 +535,7 @@ func law_support(law_id: String, option_id: String) -> float:
 
 
 const LOBBY_PRESTIGE := 10.0
+const LAND_PRICE := 0.5            # Aufschlag für ein Grundstück am Marktplatz (Anteil der Baukosten)
 const FAMILY_UPKEEP := 30.0        # Taler pro Woche für den Haushalt der Familie
 const FAMILY_SPEND := 0.002        # dazu 0,2 % der Kasse pro Woche (etwa 10 % im Jahr)
 var last_family_spending := 0.0
