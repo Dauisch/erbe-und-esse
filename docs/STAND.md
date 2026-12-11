@@ -82,4 +82,14 @@ Regeln in `docs/stadtgenerator.md`, Stile in `docs/baustile.md`. Kurz: nichts ü
 7. iPad-Signierung: Luis überlegt noch.
 
 Aufgaben für Luis: die .exe testen (`/mnt/project-files/code/spiel/`).
-KI-Ereignisse: Luis will sein **lokales Qwen-Modell** nutzen statt der Anthropic Console. Plan: das Spiel spricht einen lokalen OpenAI-kompatiblen Server an (Ollama `http://localhost:11434/v1` oder LM Studio `http://localhost:1234/v1`), Adresse und Modell in den Einstellungen. Ohne Server laufen nur die festen Ereignisse. Offen: womit er Qwen startet und welche Größe.
+KI-Ereignisse: Luis will sein **lokales Qwen-Modell** nutzen statt der Anthropic Console. Plan: das Spiel spricht einen lokalen OpenAI-kompatiblen Server an (Ollama `http://localhost:11434/v1` oder LM Studio `http://localhost:1234/v1`), Adresse und Modell in den Einstellungen. Ohne Server laufen nur die festen Ereignisse. Er nutzt Ollama mit qwen3.8:27b.
+## Stadtbau und Rollen: Luis' Vorgaben (11.12.2026 mittags)
+1. **Rollen:** Bürgermeister baut die Stadt (Straßen, Häuser) nach Bedarf und Zuzug, die KI fragt nach, was gebraucht wird. Ein Familienbetrieb **beantragt beim Bürgermeister** Straßen/Anschlüsse zu seinem Gebäude. Investoren aus dem In- und Ausland bieten **Verträge mit Klauseln** an (Provision). Bürgermeister will Steuern einnehmen und zahlt selbst Steuern an das Staatsoberhaupt; Firma will Gewinn. Eine **Zeitung** zeigt interessante Dinge, um zu investieren muss man sich mit Leuten **treffen**. Bürgermeister kann auch Firmen gründen; ein Firmengründer kann **Bürgermeister gewählt** werden, wenn er beliebt ist (gemeinnützige Investitionen, glückliche Familie, nicht nur Geld).
+2. **Wo bauen:** auch in anderen Städten, wenn man Familienmitglieder oder Mitarbeiter hinschickt, um sie zu erkunden. Oder einen Stadtplan malen lassen (Maler beauftragen). Solche kleinen Details sind gewünscht.
+3. **Standortvorteile** (Fluss, Bahn, Bodenpreis): ja.
+4. **Straßen:** lieber mit Kurven, gerade nur, wenn Kurven zu schwierig sind.
+5. **Abriss:** ja, mit **Verhandlung** mit den Bewohnern (Geld zurück oder neues Haus versprechen und halten). So lässt sich das Ansehen schnell wieder aufbauen.
+6. **Wohnen und Fabriken:** Neben Fabriken wohnt man ungern, aber Arme müssen damit leben, weil es dort billiger ist. Weiter weg ist es teurer, auch wegen der Wege.
+
+KI: Luis nutzt **Ollama mit qwen3.8:27b** (Adresse `http://localhost:11434/v1`).
+
