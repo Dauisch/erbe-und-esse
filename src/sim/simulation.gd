@@ -737,7 +737,8 @@ func tick() -> void:
 		var imp := maxf(0.0, demand[g] - supply[g]) * IMPORT_SHARE * law_import(g)
 		# Ausfuhr: der Weltmarkt nimmt viel ab, aber je mehr man liefert, desto weniger zahlt er
 		# (weiche Grenze W = Inlandsbedarf × export_cap; bei Ausfuhr W zählt sie nur noch 69 %)
-		var world: float = maxf(1.0, demand[g] * float(data.goods[g].get("export_cap", 0.15)) * effect_factor("export", g))
+		# "world": fester Weltmarkt (Einheiten pro Woche), z. B. Teerfarben, die fast nur ins Ausland gehen
+		var world: float = maxf(1.0, maxf(demand[g] * float(data.goods[g].get("export_cap", 0.15)), float(data.goods[g].get("world", 0.0))) * effect_factor("export", g))
 		var exp: float = maxf(0.0, supply[g] - demand[g]) * float(data.goods[g].get("export_share", EXPORT_SHARE))
 		var exp_eff: float = world * log(1.0 + exp / world)
 		var ratio := PRICE_MAX if supply[g] + imp <= 0.0 else clampf((demand[g] + exp_eff) / (supply[g] + imp), PRICE_MIN, PRICE_MAX)

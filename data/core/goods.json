@@ -158,6 +158,7 @@
    "category": "intermediate",
    "base_price": 45,
    "export_cap": 3.0,
+   "world": 120,
    "export_share": 0.9
   },
   {
